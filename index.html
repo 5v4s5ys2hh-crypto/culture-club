@@ -339,7 +339,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='8.1'; // keep in step with V in sw.js
+const APP_VERSION='8.2'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -724,7 +724,10 @@ function viewLibrary(){const s=sub.library;const busy=s==='atlas'&&aq;
  return (busy?'':hero('Library',{atlas:'Atlas',dx:'Diagnose',calc:'Calculations',tools:'Tools',saved:'Saved & notes'}[s],{atlas:'Real pictures by organism',dx:'Symptoms, tests and results for each disease',calc:'Every formula and unit change, with a calculator',tools:'Media, compare tables, flowcharts, memory aids',saved:'Everything you starred or wrote'}[s])+segc('subL',s,[['atlas','Atlas'],['dx','Diagnose'],['calc','Calc'],['tools','Tools'],['saved','Saved']]))+({atlas:viewAtlas,dx:viewDx,calc:viewCalc,tools:viewTools,saved:viewSaved}[s])()}
 const VIEWS={home:()=>viewHome(),study:()=>viewStudy(),practice:viewPractice,library:viewLibrary,focus:()=>viewTimer()};
 function render(keep){applyTheme();nav();const a=$('#app');a.innerHTML=VIEWS[tab]();a.dataset.anim=keep?'0':'1';watchSlides();const cr=$('#cvr');if(cr)cr.innerHTML=convRes();if(sheetOpen==='settings'){const d=document.querySelector('#sheet .sheet>div'),y=d?d.scrollTop:0;$('#sheet').innerHTML=settingsSheet();const d2=document.querySelector('#sheet .sheet>div');if(d2)d2.scrollTop=y}}
-const rerender=()=>{const y=window.scrollY;render(1);window.scrollTo(0,y)};
+const rerender=(anchor)=>{const y=window.scrollY,w0=document.querySelector('.mmwrap'),sl=w0?w0.scrollLeft:0,st=w0?w0.scrollTop:0;
+ const a0=anchor&&document.querySelector(anchor),r0=a0&&a0.getBoundingClientRect();
+ render(1);window.scrollTo(0,y);const w1=document.querySelector('.mmwrap');if(w1){w1.scrollLeft=sl;w1.scrollTop=st}
+ const a1=anchor&&document.querySelector(anchor);if(r0&&a1){const r1=a1.getBoundingClientRect();if(w1)w1.scrollLeft+=r1.left-r0.left;window.scrollBy(0,r1.top-r0.top)}};
 function curFlowNode(){return flow.node}
 const A={
  tab(v){if(!VIEWS[v])return;if(v===tab&&v==='study'){openTopic=null;slideDoc=null;mapKey=null}if(v===tab&&v==='library'){dxOpen=null}tab=v;S.set('tab',v);window.scrollTo(0,0);render()},
@@ -741,7 +744,7 @@ const A={
  pcExit(){pc=null;render()},
  openMap(v){mapKey=v;openTopic=null;slideDoc=null;sub.study='maps';S.set('subS','maps');tab='study';S.set('tab','study');window.scrollTo(0,0);render()},
  mapBack(){mapKey=null;window.scrollTo(0,0);render()},
- mmTog(v){const st=mmOpen[mapKey]=mmOpen[mapKey]||{};const def=v.split('.').length<2||mmCount(mapTreeM(mapKey))<40;const cur=v in st?st[v]:def;st[v]=!cur;rerender()},
+ mmTog(v){const st=mmOpen[mapKey]=mmOpen[mapKey]||{};const def=v.split('.').length<2||mmCount(mapTreeM(mapKey))<40;const cur=v in st?st[v]:def;st[v]=!cur;rerender('.mn[data-v="'+v+'"]')},
  mmAll(v){const st=mmOpen[mapKey]={};const walk=(n,p)=>{if(n.c&&n.c.length){st[p]=v==='1'||p==='0';n.c.forEach((x,i)=>walk(x,p+'.'+i))}};walk(mapTreeM(mapKey),'0');rerender()},
  mmEditT(){mmEdit=!mmEdit;rerender()},
  mmAdd(v){const x=MMK[+v];if(!x)return;mmTarget=x.k;sheetOpen='mmadd';const where=x.k.split('|').slice(1).join('|').split('›').pop();
