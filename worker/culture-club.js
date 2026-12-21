@@ -2,7 +2,7 @@
 // Secrets (Settings -> Variables and Secrets): GEMINI_KEY, GROQ_KEY, VAPID_PRIVATE_JWK. Text: VAPID_PUBLIC, VAPID_SUBJECT, ALLOW_ORIGIN, SEND_HOURS, AI_DAILY.
 // Bindings: KV = SUBS, Workers AI = AI. Cron: 0 * * * *
 const J = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...h } });
-const cors = (env, req) => { const o = env.ALLOW_ORIGIN || ''; const ok = !o || req.headers.get('origin') === o; return { 'access-control-allow-origin': ok ? (o || '*') : 'null', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,OPTIONS', vary: 'origin' }; };
+const cors = (env, req) => { const o = env.ALLOW_ORIGIN || ''; const ok = !o || req.headers.get('origin') === o; return { 'access-control-allow-origin': ok ? (o || '*') : 'null', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS', vary: 'origin' }; };
 const OK_CODE = /^[a-f0-9]{24}$/;
 
 /* ---------- AI with fallback ---------- */
@@ -89,6 +89,12 @@ export default {
       if (!b.sub?.endpoint || !b.sub?.keys) return J({ error: 'Bad subscription' }, 400, c);
       await env.SUBS.put('sub:' + code, JSON.stringify({ sub: b.sub, stats: b.stats || {} })); return J({ ok: true }, 200, c);
     }
+    if (parts[0] === 'save' && req.method === 'PUT') {
+      const t = await req.text(); if (t.length > 2000000) return J({ error: 'Too big' }, 413, c);
+      try { const o = JSON.parse(t); if (o.app !== 'culture-club' || typeof o.data !== 'object') throw 0; } catch (e) { return J({ error: 'Bad save' }, 400, c); }
+      await env.SUBS.put('save:' + code, t); return J({ ok: true, at: Date.now() }, 200, c);
+    }
+    if (parts[0] === 'save' && req.method === 'GET') { const t = await env.SUBS.get('save:' + code); return t ? new Response(t, { status: 200, headers: { 'content-type': 'application/json', ...c } }) : J({ error: 'No cloud save yet' }, 404, c); }
     if (parts[0] === 'sub' && req.method === 'DELETE') { await env.SUBS.delete('sub:' + code); return J({ ok: true }, 200, c); }
     return J({ error: 'Not found' }, 404, c);
   },
