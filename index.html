@@ -275,6 +275,13 @@ html,body{overflow-x:hidden}
 
 .mm.v .mmx{display:inline-grid;vertical-align:middle}.mm.v.ed .mn{max-width:calc(100% - 44px)}.mm.v.ed .mmx.del{margin-left:4px}
 #mmtx{width:100%;min-height:120px;border-radius:14px;border:1px solid var(--line);background:var(--chip);padding:12px;font-size:16px;margin:6px 0 10px;box-sizing:border-box}
+.tk input[type=checkbox]{flex:none;width:28px;height:28px;margin:0;accent-color:var(--hint)}
+.fold{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.foldb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:10px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.foldb .ft{display:block;width:100%;aspect-ratio:4/3;border-radius:14px;background:#fff center/cover no-repeat;margin-bottom:4px}
+.foldb b{font-size:15px}.foldb small{color:var(--muted);font-size:12px}
+.cstat{display:block;margin:-2px 4px 8px;font-size:12.5px;font-weight:600;border:0;background:none;padding:2px 0;text-align:left}
+.cstat.ok{color:var(--ok,#2f7a3c)}.cstat.mid{color:var(--muted)}.cstat.bad{color:var(--bad,#c0412f)}
 /* full-screen slide viewer */
 #fs{position:fixed;inset:0;z-index:80;background:#000;color:#fff;display:flex;flex-direction:column}
 #fs[hidden]{display:none}
@@ -332,7 +339,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='8.0'; // keep in step with V in sw.js
+const APP_VERSION='8.1'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -670,6 +677,9 @@ function viewAtlas(){
  let h=segc('atSrc',atSrc,[['slides','From your slides'],['pb','Pic bank']])+`<p class="help" style="margin:10px 4px 0">${atSrc==='pb'?`${D.pbank.length} pictures from your pic bank file (photos and equations update), filed by course.`:`${D.atlas.length} pictures from your lecture slides, filed by organism.`} Hide the names to test yourself, or turn them into picture flashcards.</p><button class="btn" data-a="pcFrom" data-v="${atSrc}">Picture flashcards (${atSrc==='pb'?'pic bank':'slides'})</button><div class="row"><button class="btn alt" data-a="atQuiz">Quiz me (10)</button><button class="btn alt" data-a="atHide">${atHide?'Show names':'Hide names'}</button></div><input id="atq" placeholder="Search organism or picture" value="${esc(atQ)}"><div class="chips">${ATC.map(c=>`<button class="chip ${atCourse===c?'on':''}" data-a="atCourse" data-v="${c}">${c}</button>`).join('')}</div>${atSrc==='slides'?`<div class="chips">${ATK.map(c=>`<button class="chip ${atKind===c?'on':''}" data-a="atKind" data-v="${c}">${c==='Test'?'Tests':c}</button>`).join('')}</div>`:''}`;
  if(w.length)h+=`<div class="card tile t4"><h4>Look at these again</h4>${w.map(([k,v])=>`<p>${esc(k)}: ${v.right}/${v.total} right</p>`).join('')}</div>`;
  if(!list.length)return h+'<p class="muted">No pictures match.</p>';
+ if(atCourse==='All'&&!atQ){const cs=[...new Set(list.map(a=>a.course))];
+  h+=`<p class="help" style="margin:12px 4px 4px">Pick a folder. Search above looks through every picture.</p><div class="fold">${cs.map(c=>{const L=list.filter(a=>a.course===c),g=new Set(L.map(a=>a.group)).size,f=L[0];return`<button class="foldb" data-a="atCourse" data-v="${esc(c)}"><span class="ft" style="background-image:url('${f.img}')"></span><b>${esc(c)}</b><small>${L.length} picture${L.length===1?'':'s'}${g>1?' · '+g+' groups':''}</small></button>`}).join('')}</div>`;
+  return h}
  if(atHide){const ids=atOrder.filter(id=>list.some(a=>a.id===id));list.forEach(a=>{if(!ids.includes(a.id))ids.push(a.id)});
   h+=`<div class="grid">${ids.map(id=>atTile(atFind(id))).join('')}</div>`}
  else{let lc='',lg='';[...new Set(list.map(a=>a.org))].forEach(o=>{const a0=list.find(a=>a.org===o);if(a0.course!==lc){h+=`<h3 class="orgh">${esc(a0.course)}</h3>`;lc=a0.course;lg=''}if(a0.group!==lg){h+=`<div class="grph">${esc(a0.group)}</div>`;lg=a0.group}h+=`<h3 class="orgs">${esc(o)}</h3><div class="grid">${list.filter(a=>a.org===o).map(atTile).join('')}</div>`})}
@@ -852,7 +862,7 @@ const CCL={
    const r=await fetch(u+'/save/'+dev+'?score='+CCL.score(data)+'&dev='+CCL.dev()+'&seen='+CCL.seen()+(force?'&force=1':''),{method:'PUT',body,keepalive:hide&&body.length<60000});
    if(r.status===409){const j=await r.json().catch(()=>({}));CCL.conflict={other:j.error==='other'};CCL.err='';if(tab==='home')rerender();CCL.msg();return}
    if(!r.ok)throw new Error(r.status===413?'too big for the cloud':'your Worker said '+r.status);
-   const j=await r.json();CCL.last=key;CCL.err='';CCL.conflict=null;CCL.setSeen(j.at||Date.now());S.set('cloudAt',Date.now());if(manual)toast('Saved to your cloud ✓','success');CCL.msg()}
+   const j=await r.json();CCL.last=key;CCL.err='';CCL.conflict=null;CCL.setSeen(j.at||Date.now());S.set('cloudAt',Date.now());if(manual)toast('Saved to your cloud ✓','success');CCL.msg();{const c=document.querySelector('.cstat');if(c)c.outerHTML=cloudStat()}}
   catch(e){CCL.err=e.message||'failed';if(manual)toast('Could not save: '+CCL.err,'error');CCL.msg()}
   finally{CCL.busy=false;if(CCL.again){CCL.again=false;CCL.sched()}}},
  line(){if(!wurl())return'Needs the Worker link above. After that it saves by itself.';if(CCL.conflict)return'Paused: check the message on the Home tab.';
@@ -913,7 +923,12 @@ function replan(){const p=getPlan(),cw=curWeek(),L=learnWeeks();const todo=[];
  return np}
 function sameplan(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function greet(){const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
-function viewHome(){const ccb=CCL.banner();return ccb+viewHome0()}
+function ccAgo(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'}
+function cloudStat(){if(!wurl())return`<button class="cstat mid" data-a="settings">☁ Cloud save is off · tap to set it up</button>`;
+ if(CCL.conflict)return`<button class="cstat bad" data-a="settings">☁ Cloud save paused: check the message below</button>`;
+ const t=S.get('cloudAt',0);if(CCL.err)return`<button class="cstat bad" data-a="settings">☁ Not saved: ${esc(CCL.err)}</button>`;
+ return t?`<button class="cstat ${Date.now()-t>3*864e5?'bad':'ok'}" data-a="settings">☁ Saved to the cloud · ${ccAgo(t)}</button>`:`<button class="cstat mid" data-a="settings">☁ Waiting for the first cloud save</button>`}
+function viewHome(){const ccb=CCL.banner(),h=viewHome0(),i=h.indexOf('</section>');return i<0?cloudStat()+ccb+h:h.slice(0,i+10)+cloudStat()+ccb+h.slice(i+10)}
 function viewHome0(){
  const ex=examDate(),today=sod(new Date()),days=ex?Math.ceil((ex-today)/DAY):null,p=getPlan(),cw=curWeek(),n=nWeeks();
  const total=D.topics.length,nd=D.topics.filter(t=>done[t.id]).length,pct=Math.round(nd/total*100),toStart=Math.ceil((START-today)/DAY),L=learnWeeks();
@@ -933,6 +948,7 @@ function viewHome0(){
  h+=`<div class="card tile t4"><h4>Weak topics</h4>${wk.length?wk.map(x=>`<p><b>${esc(x.t.title)}</b> · ${x.p}% right</p>`).join(''):'<p>Take a few mock exams and your weakest topics show here.</p>'}</div>`;
  h+=`<h3 class="orgh">By course</h3><div class="card">`+[...new Set(D.topics.map(t=>t.course))].map(co=>{const ts=D.topics.filter(t=>t.course===co),d=ts.filter(t=>done[t.id]).length;return `<div class="tk" data-a="studyGo" data-v="${esc(co)}" style="cursor:pointer"><div style="flex:1"><b style="font-weight:600">${esc(co)}</b><div class="bar" style="margin:6px 0 0"><i style="width:${Math.round(d/ts.length*100)}%"></i></div></div><span class="muted">${d}/${ts.length}</span></div>`}).join('')+`</div>`;
  if(!S.get('bkAt',0)&&!S.get('cloudAt',0))h+=`<div class="card tile t3" data-a="settings"><h4>Keep your progress safe</h4><p>Your progress lives on this phone. Open Settings to save a backup file or turn on cloud save.</p></div>`;
+ else{const bk=S.get('bkAt',0),age=bk?Math.floor((Date.now()-bk)/864e5):null;if(age===null||age>=30)h+=`<div class="card row"><div style="flex:1"><b>Save a backup file</b><br><small class="muted">${age===null?'You have no backup file yet.':'Your last one is '+age+' days old.'} It is an extra copy outside the cloud, once a month.</small></div><button class="btn sm" data-a="exportBk">Save</button></div>`}
  return h}
 /* ---------- looks, designs and settings ---------- */
 const LOOKS=[['classic','Culture Club',null,'linear-gradient(170deg,#f3f4fb,#dfe1f3)','rgba(255,255,255,.75)','#2f33c9','#d6d4f7'],
