@@ -325,7 +325,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='7.5'; // keep in step with V in sw.js
+const APP_VERSION='7.6'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -871,7 +871,7 @@ function settingsSheet(){const p=S.get('lookPair',{on:false,day:'cream',night:'s
  <span class="lbl">Design</span><div class="looks" style="grid-template-columns:repeat(5,1fr)">${DESIGNS.map(d=>designSw(d,S.get('design','match')===d[0])).join('')}</div><div class="help">“Match look” uses each look’s own design. You can mix any look with any design.</div>
  <span class="lbl">Exam date</span><input type="date" id="exd" value="${esc(S.get('exam',''))}">
  <span class="lbl">AI helper (your own Worker)</span><input id="wk" placeholder="https://your-worker.workers.dev" value="${esc(S.get('worker',''))}" autocapitalize="off" spellcheck="false">
- <div class="row"><select id="pf" style="flex:1;margin:0"><option value="gemini"${S.get('prefer','gemini')==='gemini'?' selected':''}>Gemini first</option><option value="groq"${S.get('prefer','gemini')==='groq'?' selected':''}>Groq first</option></select><button class="btn sm alt" data-a="aiCheck">Check</button></div>
+ <div class="row"><select id="pf" style="flex:1;margin:0"><option value="gemini"${S.get('prefer','gemini')==='gemini'?' selected':''}>Gemini first</option><option value="groq"${S.get('prefer','gemini')==='groq'?' selected':''}>Groq first</option><option value="openrouter"${S.get('prefer','gemini')==='openrouter'?' selected':''}>OpenRouter first</option></select><button class="btn sm alt" data-a="aiCheck">Check</button></div>
  <div class="help" id="aichk">Keys live only in your Worker. This app never holds a key.</div>
  <button class="btn alt" data-a="coachOn">Daily coach note</button>
  <span class="lbl">Backup file</span><div class="help">${bk?'Last file backup: '+new Date(bk).toLocaleString('en-GB'):'No backup file yet.'}</div>
