@@ -257,6 +257,11 @@ details.calc>summary{font:inherit;letter-spacing:0;text-transform:none;color:var
 .tagsl{display:inline-block;font:650 10px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:5px 7px;border-radius:999px;background:var(--t1);color:var(--tink);flex:none}
 .steps{margin:4px 0 0;padding-left:22px}.steps li{margin:6px 0}
 .dxrow{display:block;width:100%;text-align:left;color:var(--ink)}
+/* swipeable cards */
+[data-swipe]{touch-action:pan-y;-webkit-user-select:none;user-select:none;will-change:transform}
+.swin-l{animation:swinl .22s ease-out}.swin-r{animation:swinr .22s ease-out}
+@keyframes swinl{from{opacity:0;transform:translateX(40px)}}@keyframes swinr{from{opacity:0;transform:translateX(-40px)}}
+.navrow .btn{margin:4px 0}.swhint{text-align:center;font-size:13px;color:var(--muted);margin:2px 0 6px}
 /* ===== Designs (shape and feel, separate from colour) ===== */
 html[data-design=clean] .card,html[data-design=clean] .topic,html[data-design=clean] .media,html[data-design=clean] .at,html[data-design=clean] .opt{border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-design=clean] .card:not(.tile),html[data-design=clean] .topic,html[data-design=clean] .media,html[data-design=clean] .at,html[data-design=clean] .opt{background:color-mix(in srgb,var(--base) 55%,#fff)}
@@ -300,7 +305,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='7.1'; // keep in step with V in sw.js
+const APP_VERSION='7.2'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -510,16 +515,20 @@ function deckOptions(){const cur=S.get('deck','all');const o=(v,l)=>`<option val
  courses().forEach(co=>{const gs=groupsOf(co);h+=`<optgroup label="${esc(co)}">`+o('co:'+co,'All of '+co);
   gs.forEach(g=>{if(gs.length>1)h+=o('gr:'+co+'|'+g,g+' (all)');D.topics.filter(t=>t.course===co&&t.group===g).forEach(t=>h+=o(t.id,(gs.length>1?'    · ':'· ')+t.title))});h+='</optgroup>'});
  return h}
+let swDir='';const swClass=()=>{const c=swDir==='next'?'swin-l':swDir==='back'?'swin-r':'';swDir='';return c};
+function deckNext(d){if(!d||!d.queue.length)return;const c=d.queue.shift();d.queue.push(c);(d.hist=d.hist||[]).push(c);d.flip=false;swDir='next'}
+function deckBack(d){if(!d)return false;d.hist=d.hist||[];if(!d.hist.length){toast('This is the first card');return false}const c=d.hist.pop(),i=d.queue.indexOf(c);if(i>=0)d.queue.splice(i,1);d.queue.unshift(c);d.flip=false;swDir='back';return true}
 function viewCards(){
  if(!fc){return `<div class="card"><h4>Deck</h4><p class="help">Rate each card. Hard cards come back soon, Easy ones leave the pile.</p><select id="deckSel">${deckOptions()}</select><button class="btn" data-a="startFc">Start</button></div>`}
- const q=fc.queue;if(!q.length){return `<div class="card tile t2"><div class="lbl">Deck done</div><div class="score">${fc.total}</div><p>cards cleared.</p><div class="row"><button class="btn" data-a="fcAgain">Again</button><button class="btn alt" data-a="fcExit">Choose deck</button></div></div>`}
+ const q=fc.queue,swIn=swClass();if(!q.length){return `<div class="card tile t2"><div class="lbl">Deck done</div><div class="score">${fc.total}</div><p>cards cleared.</p><div class="row"><button class="btn" data-a="fcAgain">Again</button><button class="btn alt" data-a="fcExit">Choose deck</button></div></div>${(fc.hist||[]).length?`<button class="btn alt" data-a="fcBack">‹ Back to the last card</button>`:''}`}
  const c=q[0],done=fc.total-q.length;
  let h=`<div class="bar"><i style="width:${Math.round(done/fc.total*100)}%"></i></div><p class="muted">${done} of ${fc.total} cleared · ${q.length} left</p>`;
- h+=`<div class="card fc ${fc.flip?'back-side':''}" data-a="flip"><small>${fc.flip?'ANSWER':'QUESTION (tap to flip)'}</small>${esc(fc.flip?c.a:c.q)}</div>`;
+ h+=`<div class="card fc ${fc.flip?'back-side':''} ${swIn}" data-a="flip" data-swipe="fc"><small>${fc.flip?'ANSWER':'QUESTION (tap to flip)'}</small>${esc(fc.flip?c.a:c.q)}</div>`;
  h+=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="muted">${esc(T(c.t).course)} · ${esc(T(c.t).title)}</span>${kit(c.k)}</div>${noteLine(c.k)}`;
  if(fc.flip)h+=`<div class="rate"><button class="btn h" data-a="rate" data-v="hard">Hard</button><button class="btn m" data-a="rate" data-v="med">Medium</button><button class="btn e" data-a="rate" data-v="easy">Easy</button></div>`;
  else h+=`<button class="btn" data-a="flip">Show answer</button>`;
- return h+`<button class="back" data-a="fcExit">‹ Back</button>`}
+ h+=`<div class="row navrow"><button class="btn alt" data-a="fcBack" ${(fc.hist||[]).length?'':'disabled'}>‹ Back</button><button class="btn alt" data-a="fcNext">Next ›</button></div><p class="swhint">Swipe the card left for the next one, right to go back</p>`;
+ return h+`<button class="back" data-a="fcExit">Choose another deck</button>`}
 
 function viewQuiz(){
  if(!qz){const w=Object.entries(qstats).filter(([k,v])=>v.total>=2).map(([k,v])=>({k,p:v.right/v.total})).sort((a,b)=>a.p-b.p).slice(0,3);
@@ -609,14 +618,15 @@ function picDeckOptions(src){const cur=S.get('pcDeck','all'),o=(v,l)=>`<option v
  [...new Set(L.map(a=>a.course))].forEach(co=>{const Lc=L.filter(a=>a.course===co),gs=[...new Set(Lc.map(a=>a.group))];h+=`<optgroup label="${esc(co)}">`+o('co:'+co,'All of '+co+' ('+Lc.length+')');if(gs.length>1)gs.forEach(g=>h+=o('gr:'+co+'|'+g,'    · '+g+' ('+Lc.filter(a=>a.group===g).length+')'));h+='</optgroup>'});return h}
 function viewPics(){
  if(!pc){const src=S.get('pcSrc','slides');return `<div class="card"><h4>Pictures from</h4>${segc('pcSrc',src,[['slides','Your slides'],['pb','Pic bank'],['both','Both']])}<h4>Deck</h4><select id="pcSel">${picDeckOptions(src)}</select><p class="help">The picture comes first. Tap it to see the name. Hard cards come back soon; Easy ones leave the pile.</p><button class="btn" data-a="pcStart">Start</button></div>`}
- const q=pc.queue;if(!q.length)return `<div class="card tile t2"><div class="lbl">Deck done</div><div class="score">${pc.total}</div><p>pictures cleared.</p><div class="row"><button class="btn" data-a="pcAgain">Again</button><button class="btn alt" data-a="pcExit">Choose deck</button></div></div>`;
+ const q=pc.queue;if(!q.length)return `<div class="card tile t2"><div class="lbl">Deck done</div><div class="score">${pc.total}</div><p>pictures cleared.</p><div class="row"><button class="btn" data-a="pcAgain">Again</button><button class="btn alt" data-a="pcExit">Choose deck</button></div></div>${(pc.hist||[]).length?`<button class="btn alt" data-a="pcBack">‹ Back to the last picture</button>`:''}`;
  const a=atFind(q[0]),k='a:'+a.id,dn=pc.total-q.length;
  let h=`<div class="bar"><i style="width:${Math.round(dn/pc.total*100)}%"></i></div><p class="muted">${dn} of ${pc.total} cleared · ${q.length} left · ${a.src==='pb'?'pic bank':'slides'}</p>`;
- h+=`<div class="card" data-a="pcFlip" style="padding:10px;cursor:pointer"><img class="big" style="max-height:48vh;background:#fff" src="${a.img}" alt="Picture to name">${pc.flip?`<div style="padding:12px 6px 4px;text-align:center"><div class="kick">${esc(a.course)} · ${esc(a.group)}</div><div style="font:400 30px/1.15 var(--serif);margin-top:6px">${esc(a.org)}</div>${a.label&&(a.src!=='pb'||a.check)?`<div class="muted" style="margin-top:4px">${a.check?'⚠ ':''}${esc(a.label)}</div>`:''}</div>`:`<div style="padding:12px 6px 4px;text-align:center" class="muted">What is this? Tap to see the name</div>`}</div>`;
+ h+=`<div class="card ${swClass()}" data-a="pcFlip" data-swipe="pc" style="padding:10px;cursor:pointer"><img class="big" style="max-height:48vh;background:#fff" src="${a.img}" alt="Picture to name">${pc.flip?`<div style="padding:12px 6px 4px;text-align:center"><div class="kick">${esc(a.course)} · ${esc(a.group)}</div><div style="font:400 30px/1.15 var(--serif);margin-top:6px">${esc(a.org)}</div>${a.label&&(a.src!=='pb'||a.check)?`<div class="muted" style="margin-top:4px">${a.check?'⚠ ':''}${esc(a.label)}</div>`:''}</div>`:`<div style="padding:12px 6px 4px;text-align:center" class="muted">What is this? Tap to see the name</div>`}</div>`;
  h+=`<div class="row" style="justify-content:flex-end">${kit(k)}</div>${noteLine(k)}`;
  if(pc.flip)h+=`<div class="rate"><button class="btn h" data-a="pcRate" data-v="hard">Hard</button><button class="btn m" data-a="pcRate" data-v="med">Medium</button><button class="btn e" data-a="pcRate" data-v="easy">Easy</button></div>`;
  else h+=`<button class="btn" data-a="pcFlip">Show the name</button>`;
- return h+`<button class="back" data-a="pcExit">‹ Back</button>`}
+ h+=`<div class="row navrow"><button class="btn alt" data-a="pcBack" ${(pc.hist||[]).length?'':'disabled'}>‹ Back</button><button class="btn alt" data-a="pcNext">Next ›</button></div><p class="swhint">Swipe the picture left for the next one, right to go back</p>`;
+ return h+`<button class="back" data-a="pcExit">Choose another deck</button>`}
 function viewPractice(){const s=sub.practice;const busy=(s==='cards'&&fc)||(s==='quiz'&&qz)||(s==='pics'&&pc);
  return (busy?'':hero('Practice',{cards:'Flashcards',pics:'Picture cards',quiz:'Mock exam',wrong:'Mistakes'}[s],{cards:`${D.topics.reduce((a,t)=>a+t.flashcards.length,0)} cards`,pics:`${D.atlas.length+D.pbank.length} pictures: picture first, name behind`,quiz:`${D.topics.reduce((a,t)=>a+t.mcqs.length,0)} questions`,wrong:'Your wrong-answers notebook'}[s])+segc('subP',s,[['cards','Cards'],['pics','Pictures'],['quiz','Exam'],['wrong','Mistakes']]))+({cards:viewCards,pics:viewPics,quiz:viewQuiz,wrong:viewWrong}[s])()}
 function viewLibrary(){const s=sub.library;const busy=s==='atlas'&&aq;
@@ -634,7 +644,9 @@ const A={
  pcFrom(v){S.set('pcSrc',v);S.set('pcDeck','all');pc=null;sub.practice='pics';S.set('subP','pics');A.tab('practice')},
  pcStart(){const src=S.get('pcSrc','slides'),v=$('#pcSel').value;S.set('pcDeck',v);const d=shuffle(picDeck(src,v).map(a=>a.id));if(!d.length){toast('No pictures in that deck yet','error');return}pc={queue:d,total:d.length,flip:false,src,deck:v};window.scrollTo(0,0);render()},
  pcFlip(){pc.flip=!pc.flip;render(1)},
- pcRate(v){const c=pc.queue.shift();if(v==='hard')pc.queue.splice(Math.min(3,pc.queue.length),0,c);else if(v==='med')pc.queue.splice(Math.min(7,pc.queue.length),0,c);pc.flip=false;window.scrollTo(0,0);render(1)},
+ pcNext(){deckNext(pc);render(1)},pcBack(){if(deckBack(pc))render(1)},
+ fcNext(){deckNext(fc);render(1)},fcBack(){if(deckBack(fc))render(1)},
+ pcRate(v){const c=pc.queue.shift();(pc.hist=pc.hist||[]).push(c);swDir='next';if(v==='hard')pc.queue.splice(Math.min(3,pc.queue.length),0,c);else if(v==='med')pc.queue.splice(Math.min(7,pc.queue.length),0,c);pc.flip=false;window.scrollTo(0,0);render(1)},
  pcAgain(){const d=shuffle(picDeck(pc.src,pc.deck).map(a=>a.id));pc={queue:d,total:d.length,flip:false,src:pc.src,deck:pc.deck};render()},
  pcExit(){pc=null;render()},
  openMap(v){mapKey=v;openTopic=null;slideDoc=null;sub.study='maps';S.set('subS','maps');tab='study';S.set('tab','study');window.scrollTo(0,0);render()},
@@ -656,7 +668,7 @@ const A={
  star(v,el){if(saved[v]){delete saved[v];toast('Removed from Saved')}else{saved[v]=1;toast('Saved','success')}S.set('saved',saved);if(sheetOpen==='zoom'&&el&&el.closest('#sheet')){A.slideZoom(v.split(':').slice(1).join(':'))}rerender()},
  startFc(){const v=$('#deckSel').value;S.set('deck',v);const d=shuffle(deckFor(v));if(!d.length){toast('No cards in that deck yet.');return}fc={queue:d,total:d.length,flip:false,deck:v};render()},
  flip(){fc.flip=!fc.flip;render()},
- rate(v){const c=fc.queue.shift();if(v==='hard')fc.queue.splice(Math.min(3,fc.queue.length),0,c);else if(v==='med')fc.queue.splice(Math.min(7,fc.queue.length),0,c);fc.flip=false;render()},
+ rate(v){const c=fc.queue.shift();(fc.hist=fc.hist||[]).push(c);swDir='next';if(v==='hard')fc.queue.splice(Math.min(3,fc.queue.length),0,c);else if(v==='med')fc.queue.splice(Math.min(7,fc.queue.length),0,c);fc.flip=false;render()},
  fcAgain(){const d=shuffle(deckFor(fc.deck));fc={queue:d,total:d.length,flip:false,deck:fc.deck};render()},fcExit(){fc=null;render()},
  qt(v,el){el.classList.toggle('on')},
  startQuiz(){const on=[...document.querySelectorAll('#qTopics .chip.on')].map(b=>b.dataset.v);const n=+$('#qN').value;let pool=[];D.topics.forEach(t=>{if(on.includes(t.id))t.mcqs.forEach((m,i)=>pool.push({q:m.q,why:m.why,t:t.id,opts:m.o,ci:m.a,k:`q:${t.id}:${i}`}))});if(!pool.length){toast('Pick at least one topic.');return}
@@ -704,7 +716,16 @@ const A={
   $('#sheet').innerHTML=`<div class="sheet" data-a="closeSheet"><div><div class="row"><h2 style="flex:1">Page ${n}</h2><button class="iconbtn" data-a="closeSheet" aria-label="Close">✕</button></div><img class="big" style="max-height:none;background:#fff" src="${simg(d,n)}" alt="Slide ${n}"><div class="row"><button class="btn alt" data-a="slideZoom" data-v="${d}:${Math.max(1,n-1)}" ${n<=1?'disabled':''}>‹ Previous</button><button class="btn alt" data-a="slideZoom" data-v="${d}:${Math.min(dd.pages,n+1)}" ${n>=dd.pages?'disabled':''}>Next ›</button></div><div class="row"><a class="btn" href="${simg(d,n)}" target="_blank" rel="noopener">Open full size to zoom</a>${kit(k)}</div>${noteLine(k)}</div></div>`},
  closeSheet(v,el,e){if(e&&el.classList.contains('sheet')&&e.target!==el)return;$('#sheet').innerHTML='';sheetOpen='';render(1)}
 };
-document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.tagName==='TEXTAREA')return;const f=A[el.dataset.a];if(f)f(el.dataset.v,el,e)});
+(()=>{let el=null,x0=0,y0=0,dx=0,drag=false;
+ const reset=()=>{if(el){el.style.transition='transform .2s ease';el.style.transform='';}el=null;drag=false;dx=0};
+ document.addEventListener('touchstart',e=>{const t=e.target.closest('[data-swipe]');if(!t||e.touches.length>1)return;if(e.target.closest('.kit,button:not([data-swipe])'))return;el=t;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;drag=false;el.style.transition='none'},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!el)return;const t=e.touches[0],mx=t.clientX-x0,my=t.clientY-y0;if(!drag){if(Math.abs(mx)<8)return;if(Math.abs(my)>Math.abs(mx)){el=null;return}drag=true}dx=mx;e.preventDefault();el.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;el.style.opacity=String(Math.max(.35,1-Math.abs(dx)/420))},{passive:false});
+ document.addEventListener('touchend',()=>{if(!el)return;if(!drag){el.style.transition='';el=null;return}window.__swiped=Date.now();const d=el.dataset.swipe,go=dx<-70?'Next':dx>70?'Back':'';
+  if(!go){el.style.opacity='';reset();return}
+  const node=el;node.style.transition='transform .18s ease-in, opacity .18s';node.style.transform=`translateX(${dx<0?-120:120}%) rotate(${dx<0?-12:12}deg)`;node.style.opacity='0';el=null;drag=false;
+  setTimeout(()=>{const f=A[(d==='pc'?'pc':'fc')+go];if(f)f();const n=document.querySelector('[data-swipe]');if(n&&!n.className.match(/swin-/)){n.style.opacity=''}},170)});
+})();
+document.addEventListener('click',e=>{if(window.__swiped&&Date.now()-window.__swiped<400){window.__swiped=0;return}const el=e.target.closest('[data-a]');if(!el||el.tagName==='TEXTAREA')return;const f=A[el.dataset.a];if(f)f(el.dataset.v,el,e)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.cid){if(d.open)calcOpen[d.dataset.cid]=1;else delete calcOpen[d.dataset.cid]}},true);
 document.addEventListener('input',e=>{const el=e.target;
  if(el.dataset&&el.dataset.cin){const d=el.closest('[data-cid]'),id=d.dataset.cid;$('#cr-'+id).innerHTML=calcRes(id,calcVals(id,d));return}
