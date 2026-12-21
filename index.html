@@ -305,7 +305,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='7.2'; // keep in step with V in sw.js
+const APP_VERSION='7.3'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -871,6 +871,12 @@ render();
 addEventListener('glass:ready',nav);
 </script>
 <script src="glass/dist/glass.js" defer></script>
-<script>if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>
+if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
+ const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;try{toast('Updating to the newest version…')}catch(e){}setTimeout(()=>location.reload(),600)}});
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}));
+}
+</script>
 </body>
 </html>
