@@ -326,7 +326,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='7.7'; // keep in step with V in sw.js
+const APP_VERSION='7.8'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -797,8 +797,67 @@ const dev=(()=>{let d=S.get('dev','');if(!d){d=Array.from(crypto.getRandomValues
 
 const wurl=()=>(S.get('worker','')||'').trim().replace(/\/$/,'');
 const snap=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('cc_'))o[k.slice(3)]=JSON.parse(localStorage.getItem(k))}}catch(e){}return Object.assign(o,mem)};
-const applyBk=(d,code)=>{Object.keys(d||{}).forEach(k=>{if(k==='dev'||k==='cloudAt'||k==='bkAt')return;S.set(k,d[k])});if(code)S.set('dev',code)};
-let cloudT=null;window.__cs=k=>{if(['cloudAt','bkAt','dev','tab','subP','subL'].includes(k))return;if(!wurl())return;clearTimeout(cloudT);cloudT=setTimeout(()=>{fetch(wurl()+'/save/'+dev,{method:'PUT',body:JSON.stringify({app:'culture-club',at:Date.now(),data:snap()})}).then(r=>{if(r.ok)S.set('cloudAt',Date.now())}).catch(()=>{})},6000)};
+const applyBk=(d,code)=>{Object.keys(d||{}).forEach(k=>{if(k==='dev'||k==='cloudAt'||k==='bkAt'||k==='tab'||k==='subP'||k==='subL')return;S.set(k,d[k])});if(code)S.set('dev',code)};
+/* Cloud save: automatic (about 10 s after you stop, at most once a minute while you keep going, and when you
+   leave the app), protected (a copy with less in it, or older changes from another phone, never overwrites the
+   cloud without asking) and with end-of-day copies kept 31 days by the Worker. */
+const CC_META=new Set(['cloudAt','bkAt','dev','tab','subP','subL','theme','look','lookPair','design','worker','prefer','slOff','study','sub','sheet']);
+const CCL={
+ dev(){let d='';try{d=localStorage.getItem('ccdevid')||''}catch(e){}if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('ccdevid',d)}catch(e){}}return d},
+ seen(){try{return+(localStorage.getItem('ccseen')||0)}catch(e){return 0}},setSeen(v){try{localStorage.setItem('ccseen',String(v))}catch(e){}},
+ t:0,first:0,last:'',busy:false,again:false,conflict:null,err:'',
+ data(){const d=snap();['cloudAt','bkAt','dev','tab','subP','subL'].forEach(k=>delete d[k]);return d},
+ score(d){let n=0;for(const k in d){if(CC_META.has(k))continue;const v=d[k];if(v==null||v===''||v===false)continue;n+=Array.isArray(v)?v.length:(typeof v==='object'?Object.keys(v).length:1)}return n},
+ empty(d){return CCL.score(d)===0},
+ sched(){if(!wurl())return;const now=Date.now();if(!CCL.first)CCL.first=now;clearTimeout(CCL.t);CCL.t=setTimeout(CCL.flush,Math.max(0,Math.min(10000,CCL.first+60000-now)))},
+ flush(){clearTimeout(CCL.t);CCL.t=0;CCL.first=0;return CCL.push(false).catch(()=>{})},
+ async push(force,manual){const u=wurl();if(!u){if(manual)toast('Add your Worker link first','error');return}
+  if(navigator.onLine===false){CCL.err='offline: it will save when you are back online';CCL.msg();return}
+  const data=CCL.data(),key=JSON.stringify(data);if(!force&&key===CCL.last){if(manual)toast('Already saved ✓','success');return}
+  if(!force&&CCL.empty(data)){if(manual)toast('Nothing to save yet, so your cloud copy was left as it is.');return}
+  if(CCL.busy){CCL.again=true;return}CCL.busy=true;
+  try{const body=JSON.stringify({app:'culture-club',at:Date.now(),data}),hide=document.visibilityState==='hidden';
+   const r=await fetch(u+'/save/'+dev+'?score='+CCL.score(data)+'&dev='+CCL.dev()+'&seen='+CCL.seen()+(force?'&force=1':''),{method:'PUT',body,keepalive:hide&&body.length<60000});
+   if(r.status===409){const j=await r.json().catch(()=>({}));CCL.conflict={other:j.error==='other'};CCL.err='';if(tab==='home')rerender();CCL.msg();return}
+   if(!r.ok)throw new Error(r.status===413?'too big for the cloud':'your Worker said '+r.status);
+   const j=await r.json();CCL.last=key;CCL.err='';CCL.conflict=null;CCL.setSeen(j.at||Date.now());S.set('cloudAt',Date.now());if(manual)toast('Saved to your cloud ✓','success');CCL.msg()}
+  catch(e){CCL.err=e.message||'failed';if(manual)toast('Could not save: '+CCL.err,'error');CCL.msg()}
+  finally{CCL.busy=false;if(CCL.again){CCL.again=false;CCL.sched()}}},
+ line(){if(!wurl())return'Needs the Worker link above. After that it saves by itself.';if(CCL.conflict)return'Paused: check the message on the Home tab.';
+  const cl=S.get('cloudAt',0);return(CCL.err?'Waiting: '+CCL.err+'. ':'')+(cl?'Last cloud save: '+new Date(cl).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. ':'Not saved yet. ')+'Saves by itself a few seconds after each change, and when you leave the app.'},
+ msg(){const m=document.getElementById('cloudmsg');if(m)m.textContent=CCL.line()},
+ banner(){if(!CCL.conflict)return'';return`<div class="card"><h4 style="margin-top:0">${CCL.conflict.other?'Your cloud copy has newer changes from another phone or browser.':'Your cloud copy has more in it than this phone.'}</h4><p class="muted">Nothing was overwritten. Merge keeps everything from both.</p><div class="row"><button class="btn" data-a="ccMerge">Check and merge</button><button class="btn alt" data-a="ccKeep">Keep this phone</button></div></div>`},
+ merge(L,R){const isE=v=>v==null||v===''||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length);
+  const deep=(l,r)=>{if(r===undefined)return l;if(isE(l))return r;if(isE(r))return l;
+   if(Array.isArray(l)&&Array.isArray(r)){const seen=new Set(l.map(x=>JSON.stringify(x)));return l.concat(r.filter(x=>!seen.has(JSON.stringify(x))))}
+   if(typeof l==='object'&&typeof r==='object'&&!Array.isArray(l)&&!Array.isArray(r)){const o={};new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>o[k]=deep(l[k],r[k]));return o}
+   if(typeof l==='string'&&typeof r==='string'&&l!==r&&l.length>20&&r.length>20){if(l.includes(r))return l;if(r.includes(l))return r;return l+'\n\n— from your other copy —\n'+r}
+   return l};
+  const o={};new Set([...Object.keys(L),...Object.keys(R)]).forEach(k=>o[k]=CC_META.has(k)&&L[k]!==undefined?L[k]:deep(L[k],R[k]));return o},
+ pending:null,
+ async open(code,day){const u=wurl();if(!u){toast('Add your Worker link first','error');return}
+  code=String(code||dev).trim().toLowerCase();if(!/^[a-f0-9]{24}$/.test(code)){toast('That code is not right. It has 24 letters and numbers.','error');return}
+  let j;try{const r=await fetch(u+'/save/'+code+(day?'/day/'+day:''),{cache:'no-store'});j=await r.json();if(!r.ok)throw new Error(j.error==='none'?'no cloud copy for that code yet':(j.error||r.status))}catch(e){toast('Could not load: '+e.message,'error');return}
+  const pay=(j.meta?j.data:j)||{},d=pay.data||{},meta=j.meta||{};CCL.pending={d,code,day,at:meta.at||pay.at||0};
+  const a=CCL.score(CCL.data()),b=CCL.score(d);sheetOpen='cloud';
+  $('#sheet').innerHTML=`<div class="sheet" data-a="closeSheet"><div role="dialog" aria-modal="true" aria-label="Cloud copy"><div class="row"><h2 style="flex:1">Check before restoring</h2><button class="iconbtn" data-a="closeSheet" aria-label="Close">✕</button></div>
+  <p class="muted">Cloud copy${day?' · end of '+day:''}${CCL.pending.at?' · saved '+new Date(CCL.pending.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}</p>
+  <div class="card"><div class="row"><div style="flex:1"><b>This phone</b><br>${a} saved things</div><div style="flex:1"><b>Cloud copy</b><br>${b} saved things</div></div></div>
+  <p class="help">Merge keeps everything from both: notes, stars, progress and mistakes. A safety copy of this phone is kept first, so you can undo.</p>
+  <button class="btn" data-a="ccApply" data-v="merge" style="width:100%">Merge into this phone (recommended)</button><button class="btn alt" data-a="ccApply" data-v="replace" style="width:100%;margin-top:8px">Replace this phone with the cloud copy</button></div></div>`},
+ async apply(how){const p=CCL.pending;if(!p)return;try{localStorage.setItem('ccundo',JSON.stringify(CCL.data()));localStorage.setItem('ccundoAt',String(Date.now()))}catch(e){toast('Could not keep a safety copy first, so nothing was changed.','error');return}
+  const next=how==='replace'?p.d:CCL.merge(CCL.data(),p.d);applyBk(next,p.code!==dev?p.code:null);if(!p.day&&p.at)CCL.setSeen(p.at);CCL.pending=null;CCL.conflict=null;
+  toast(how==='replace'?'Restored':'Merged. Nothing was lost.','success');setTimeout(()=>location.reload(),900)},
+ async days(){const u=wurl();if(!u){toast('Add your Worker link first','error');return}let L=[];try{const r=await fetch(u+'/save/'+dev+'/days',{cache:'no-store'});if(!r.ok)throw new Error('your Worker said '+r.status);L=(await r.json()).days||[]}catch(e){toast('Could not load: '+e.message,'error');return}
+  sheetOpen='cloud';$('#sheet').innerHTML=`<div class="sheet" data-a="closeSheet"><div role="dialog" aria-modal="true" aria-label="Earlier days"><div class="row"><h2 style="flex:1">Earlier days</h2><button class="iconbtn" data-a="closeSheet" aria-label="Close">✕</button></div>
+  <p class="muted">How your app looked at the end of each day (kept for 31 days). Pick one to check it before restoring.</p>
+  ${L.length?L.map(x=>`<button class="btn alt" data-a="ccDay" data-v="${esc(x.day)}" style="width:100%;margin-top:8px">${esc(new Date(x.day+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))}</button>`).join(''):'<p class="help">None yet. The first one is kept tomorrow.</p>'}</div></div>`},
+ undo(){let b='';try{b=localStorage.getItem('ccundo')||''}catch(e){}if(!b){toast('No safety copy found','error');return}ask('Undo the last restore?','This puts back how the app looked just before your last restore or merge.','Undo').then(ok=>{if(!ok)return;applyBk(JSON.parse(b));try{localStorage.removeItem('ccundo');localStorage.removeItem('ccundoAt')}catch(e){}toast('Undone','success');setTimeout(()=>location.reload(),900)})}
+};
+window.__cs=k=>{if(['cloudAt','bkAt','dev','tab','subP','subL'].includes(k))return;CCL.sched()};
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')CCL.flush()});
+addEventListener('pagehide',()=>CCL.flush());addEventListener('online',()=>CCL.sched());
+setTimeout(()=>CCL.sched(),3000);
 const sod=d=>{d=new Date(d);d.setHours(0,0,0,0);return d};
 const examDate=()=>{const v=S.get('exam','');return v?sod(v+'T00:00'):null};
 const endDate=()=>examDate()||new Date(2027,2,31);
@@ -822,7 +881,8 @@ function replan(){const p=getPlan(),cw=curWeek(),L=learnWeeks();const todo=[];
  return np}
 function sameplan(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function greet(){const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
-function viewHome(){
+function viewHome(){const ccb=CCL.banner();return ccb+viewHome0()}
+function viewHome0(){
  const ex=examDate(),today=sod(new Date()),days=ex?Math.ceil((ex-today)/DAY):null,p=getPlan(),cw=curWeek(),n=nWeeks();
  const total=D.topics.length,nd=D.topics.filter(t=>done[t.id]).length,pct=Math.round(nd/total*100),toStart=Math.ceil((START-today)/DAY),L=learnWeeks();
  let h=hero(esc(new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})),`${greet()}, <i>Faisal</i>.`,toStart>0?`Study season starts in ${toStart} days.`:`Week ${cw+1} of ${n} · ${weekLabel(cw)}`);
@@ -881,9 +941,10 @@ function settingsSheet(){const p=S.get('lookPair',{on:false,day:'cream',night:'s
  <button class="btn alt" data-a="coachOn">Daily coach note</button>
  <span class="lbl">Backup file</span><div class="help">${bk?'Last file backup: '+new Date(bk).toLocaleString('en-GB'):'No backup file yet.'}</div>
  <div class="row"><button class="btn" data-a="exportBk">Save backup file</button><button class="btn alt" data-a="importBk">Load backup file</button></div><input type="file" id="bkf" accept=".json,application/json" hidden>
- <span class="lbl">Cloud save (your own Worker)</span><div class="help" id="cloudmsg">${cl?'Last cloud save: '+new Date(cl).toLocaleString('en-GB')+'. It also saves by itself a few seconds after each change.':'Needs the Worker link above. After that it saves by itself.'}</div>
+ <span class="lbl">Cloud save (your own Worker)</span><div class="help" id="cloudmsg">${esc(CCL.line())}</div>
  <div class="row"><button class="btn" data-a="cloudSave">Save to cloud now</button><button class="btn alt" data-a="cloudLoad">Load from cloud</button></div>
- <input id="rc" placeholder="New phone? Paste your restore code" autocapitalize="off" spellcheck="false">
+ <button class="btn alt" data-a="ccDays" style="width:100%">Earlier days</button>
+ <input id="rc" placeholder="New phone? Paste your restore code" autocapitalize="off" spellcheck="false">${(()=>{let t=0;try{t=+(localStorage.getItem('ccundoAt')||0)}catch(e){}return t?`<div class="help">A safety copy from before your last restore is kept. <button class="btn alt sm" data-a="ccUndo">Undo the last restore</button></div>`:''})()}
  <div class="help">Your restore code (keep it private):</div><div class="code">${dev}</div>
  <span class="lbl">About</span><div class="help">Culture Club ${APP_VERSION} · works offline</div><button class="btn alt" data-a="update">Check for update</button>
  </div></div>`}
@@ -906,9 +967,11 @@ Object.assign(A,{
  exportBk(){const o={app:'culture-club',at:Date.now(),data:snap()};const f=new File([JSON.stringify(o)],'culture-club-backup-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Culture Club backup'}).catch(()=>{})}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}S.set('bkAt',Date.now());rerender()},
  importBk(){$('#bkf').click()},
- async cloudSave(){const c=$('#cloudmsg');const u=wurl();if(!u){toast('Add your Worker link first','error');return}c.textContent='Saving…';try{const r=await fetch(u+'/save/'+dev,{method:'PUT',body:JSON.stringify({app:'culture-club',at:Date.now(),data:snap()})});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);S.set('cloudAt',Date.now());toast('Saved to your cloud','success');rerender()}catch(e){c.textContent='Could not save: '+e.message}},
- async cloudLoad(){const c=$('#cloudmsg');const u=wurl();if(!u){toast('Add your Worker link first','error');return}const code=(($('#rc').value||'').trim().toLowerCase())||dev;if(!/^[a-f0-9]{24}$/.test(code)){c.textContent='That code is not right. It has 24 letters and numbers.';return}
-  if(!(await ask('Load your cloud save?','This replaces what is on this phone with your cloud save.','Load')))return;c.textContent='Loading…';try{const r=await fetch(u+'/save/'+code);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);applyBk(j.data,code);toast('Restored','success');setTimeout(()=>location.reload(),900)}catch(e){c.textContent='Could not load: '+e.message}},
+ async cloudSave(){CCL.push(false,true)},
+ cloudLoad(){const v=(($('#rc')||{}).value||'').trim().toLowerCase();CCL.open(v||dev)},
+ ccDays(){CCL.days()},ccDay(v){CCL.open(dev,v)},ccApply(v){CCL.apply(v)},ccUndo(){CCL.undo()},
+ ccMerge(){CCL.open(dev)},
+ async ccKeep(){if(!(await ask('Keep this phone’s copy?','The cloud copy will be replaced by this phone’s copy. End-of-day copies from earlier days stay in the cloud.','Keep this phone')))return;CCL.conflict=null;CCL.last='';await CCL.push(true,true);rerender()},
  settings(){sheetOpen='settings';$('#sheet').innerHTML=settingsSheet()},
  theme(v){S.set('theme',v);render(1)},
  look(v){S.set('look',v);const p=S.get('lookPair',{on:false,day:'cream',night:'sunset'});p.on=false;S.set('lookPair',p);render(1)},
