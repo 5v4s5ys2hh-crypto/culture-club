@@ -268,6 +268,7 @@ input::-webkit-date-and-time-value{text-align:left}
 .sheet>div{overflow-x:hidden;max-width:100%;box-sizing:border-box}
 .sheet>div *{min-width:0}
 html,body{overflow-x:hidden}
+.slerr{padding:28px 18px;text-align:center;color:var(--muted);font-size:15px;line-height:1.45;min-height:160px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}#fs .slerr{color:#ccc}
 /* full-screen slide viewer */
 #fs{position:fixed;inset:0;z-index:80;background:#000;color:#fff;display:flex;flex-direction:column}
 #fs[hidden]{display:none}
@@ -325,7 +326,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='7.6'; // keep in step with V in sw.js
+const APP_VERSION='7.7'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -518,7 +519,7 @@ function viewSlides(){
   const ts=D.topics.filter(t=>t.slide&&t.slide.doc===d.id);
   if(ts.length)h+=`<div class="chips">${ts.map(t=>`<button class="chip" data-a="slideJump" data-v="${t.slide.page}">${esc(t.title.replace(/^(Virology|Mycology|Parasitology|Hematology): /,''))}</button>`).join('')}</div>`;
   h+=`<div class="row"><input id="pgn" type="number" inputmode="numeric" min="1" max="${d.pages}" placeholder="Go to page (1-${d.pages})" style="flex:1;margin:0"><button class="btn sm" data-a="slideGoBtn">Go</button></div>`;
-  for(let n=1;n<=d.pages;n++){const k=`s:${d.id}:${n}`;h+=`<figure class="sp" id="pg-${n}" data-n="${n}"><img src="${simg(d.id,n)}" width="1100" height="${d.hs[n-1]}" alt="Slide ${n}" loading="lazy" data-a="fsOpen" data-v="${d.id}:${n}"><figcaption><span>Page ${n}</span><span class="kit"><button class="btn sm alt" data-a="slideStop" data-v="${d.id}:${n}">I stopped here</button>${kit(k)}</span></figcaption>${noteLine(k)}</figure>`}
+  for(let n=1;n<=d.pages;n++){const k=`s:${d.id}:${n}`;h+=`<figure class="sp" id="pg-${n}" data-n="${n}"><img src="${simg(d.id,n)}" width="1100" height="${d.hs[n-1]}" alt="Slide ${n}" loading="lazy" onerror="slErr(this)" data-a="fsOpen" data-v="${d.id}:${n}"><figcaption><span>Page ${n}</span><span class="kit"><button class="btn sm alt" data-a="slideStop" data-v="${d.id}:${n}">I stopped here</button>${kit(k)}</span></figcaption>${noteLine(k)}</figure>`}
   return h+`<button class="btn alt" data-a="slidesBack">Back to all slides</button>`}
  const pos=S.get('slidePos',{});
  let h=hero('Lecture slides','Slides',`${D.slides.reduce((a,x)=>a+x.pages,0)} pages from ${D.slides.length} lectures`)+segc('subS','slides',[['topics','Topics'],['slides','Slides'],['maps','Maps']])+contCard();
@@ -532,7 +533,7 @@ let fs=null;
 function fsRender(){const el=$('#fs');if(!fs){el.hidden=true;el.innerHTML='';document.documentElement.style.overflow='';return}
  const d=SLD(fs.d),n=fs.n,k=`s:${d.id}:${n}`;el.hidden=false;document.documentElement.style.overflow='hidden';
  el.innerHTML=`<div class="fsbar"><button class="fsb" data-a="fsClose" aria-label="Close">✕</button><div class="t">${esc(d.title)}<small>Page ${n} of ${d.pages}</small></div><button class="fsb ${isSaved(k)?'on':''}" data-a="star" data-v="${k}" aria-label="Star">${isSaved(k)?'★':'☆'}</button><button class="fsb ${hasNote(k)?'on':''}" data-a="noteOpen" data-v="${k}" aria-label="Note">✎</button></div>
- <div class="fsimg ${fs.z?'z':''}" id="fsimg" data-fs="1"><img src="${simg(d.id,n)}" alt="Slide ${n}"></div>${hasNote(k)?`<div class="fsnote">✎ ${esc(notes[k])}</div>`:''}
+ <div class="fsimg ${fs.z?'z':''}" id="fsimg" data-fs="1"><img src="${simg(d.id,n)}" alt="Slide ${n}" onerror="slErr(this)"></div>${hasNote(k)?`<div class="fsnote">✎ ${esc(notes[k])}</div>`:''}
  <div class="fsbot"><button class="btn" data-a="fsGo" data-v="-1" ${n<=1?'disabled':''}>‹</button><button class="btn" data-a="slideStop" data-v="${d.id}:${n}">I stopped here</button><button class="btn" data-a="fsGo" data-v="1" ${n>=d.pages?'disabled':''}>›</button></div>`;
  const nx=n<d.pages?simg(d.id,n+1):null;if(nx){const i=new Image();i.src=nx}
  const p=S.get('slidePos',{});if(p[d.id]!==n){p[d.id]=n;S.set('slidePos',p)}}
@@ -550,6 +551,10 @@ async function cacheSlides(ids){const urls=[];ids.forEach(id=>{const d=SLD(id);f
  for(let i=0;i<urls.length;i+=6){await Promise.all(urls.slice(i,i+6).map(async u=>{try{if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r);else fail++}}catch(e){fail++}done++}));if(i%60===0&&i)toast(`Saving pages… ${done} of ${urls.length}`)}
  if(fail){toast(`${fail} pages did not save. Try again on Wi-Fi.`,'error');return false}
  const o=S.get('slOff',{});ids.forEach(id=>o[id]=1);S.set('slOff',o);toast('Saved for offline','success');rerender();return true}
+function slErr(i){if(i.dataset.err)return;i.dataset.err=1;const m=document.createElement('div');m.className='slerr';
+ if(navigator.onLine){m.innerHTML='This page did not load.';const b=document.createElement('button');b.className='btn sm alt';b.textContent='Try again';b.onclick=e=>{e.stopPropagation();delete i.dataset.err;i.style.display='';i.src=i.src.split('?')[0]+'?r='+Date.now();m.remove()};m.appendChild(b)}
+ else m.innerHTML='You are offline and this page is not saved yet. When you are online, tap <b>Save for offline</b> on this lecture.';
+ i.style.display='none';i.after(m)}
 function watchSlides(){if(slideObs){slideObs.disconnect();slideObs=null}if(!(tab==='study'&&sub.study==='slides'&&slideDoc)||!('IntersectionObserver' in window))return;let t=0;
  slideObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const n=+e.target.dataset.n;clearTimeout(t);t=setTimeout(()=>{const p=S.get('slidePos',{});if(p[slideDoc]!==n){p[slideDoc]=n;S.set('slidePos',p)}},700)}})},{rootMargin:'-45% 0px -45% 0px'});
  document.querySelectorAll('.sp').forEach(f=>slideObs.observe(f))}
