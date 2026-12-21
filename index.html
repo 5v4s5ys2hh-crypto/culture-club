@@ -262,6 +262,12 @@ details.calc>summary{font:inherit;letter-spacing:0;text-transform:none;color:var
 .swin-l{animation:swinl .22s ease-out}.swin-r{animation:swinr .22s ease-out}
 @keyframes swinl{from{opacity:0;transform:translateX(40px)}}@keyframes swinr{from{opacity:0;transform:translateX(-40px)}}
 .navrow .btn{margin:4px 0}.swhint{text-align:center;font-size:13px;color:var(--muted);margin:2px 0 6px}
+/* iPhone date box fix: stop it pushing the page sideways */
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
+.sheet>div{overflow-x:hidden;max-width:100%;box-sizing:border-box}
+.sheet>div *{min-width:0}
+html,body{overflow-x:hidden}
 /* full-screen slide viewer */
 #fs{position:fixed;inset:0;z-index:80;background:#000;color:#fff;display:flex;flex-direction:column}
 #fs[hidden]{display:none}
@@ -319,7 +325,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='7.4'; // keep in step with V in sw.js
+const APP_VERSION='7.5'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
