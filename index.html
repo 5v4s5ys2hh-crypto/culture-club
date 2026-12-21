@@ -332,7 +332,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='7.9'; // keep in step with V in sw.js
+const APP_VERSION='8.0'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -976,7 +976,7 @@ function settingsSheet(){const p=S.get('lookPair',{on:false,day:'cream',night:'s
  <span class="lbl">Cloud save (your own Worker)</span><div class="help" id="cloudmsg">${esc(CCL.line())}</div>
  <div class="row"><button class="btn" data-a="cloudSave">Save to cloud now</button><button class="btn alt" data-a="cloudLoad">Load from cloud</button></div>
  <button class="btn alt" data-a="ccDays" style="width:100%">Earlier days</button>
- <input id="rc" placeholder="New phone? Paste your restore code" autocapitalize="off" spellcheck="false">${(()=>{let t=0;try{t=+(localStorage.getItem('ccundoAt')||0)}catch(e){}return t?`<div class="help">A safety copy from before your last restore is kept. <button class="btn alt sm" data-a="ccUndo">Undo the last restore</button></div>`:''})()}
+ <input id="rc" placeholder="New phone? Paste your restore code" autocapitalize="off" spellcheck="false"><button class="btn alt" data-a="ccLoadCode" style="width:100%">Load with this code</button>${(()=>{let t=0;try{t=+(localStorage.getItem('ccundoAt')||0)}catch(e){}return t?`<div class="help">A safety copy from before your last restore is kept. <button class="btn alt sm" data-a="ccUndo">Undo the last restore</button></div>`:''})()}
  <div class="help">Your restore code (keep it private):</div><div class="code">${dev}</div>
  <span class="lbl">About</span><div class="help">Culture Club ${APP_VERSION} · works offline</div><button class="btn alt" data-a="update">Check for update</button>
  </div></div>`}
@@ -1003,6 +1003,7 @@ Object.assign(A,{
  cloudLoad(){const v=(($('#rc')||{}).value||'').trim().toLowerCase();CCL.open(v||dev)},
  ccDays(){CCL.days()},ccDay(v){CCL.open(dev,v)},ccApply(v){CCL.apply(v)},ccUndo(){CCL.undo()},
  ccMerge(){CCL.open(dev)},
+ ccLoadCode(){const v=(($('#rc')||{}).value||'').trim().toLowerCase();if(!v){toast('Paste your restore code first','error');return}CCL.open(v)},
  async ccKeep(){if(!(await ask('Keep this phone’s copy?','The cloud copy will be replaced by this phone’s copy. End-of-day copies from earlier days stay in the cloud.','Keep this phone')))return;CCL.conflict=null;CCL.last='';await CCL.push(true,true);rerender()},
  settings(){sheetOpen='settings';$('#sheet').innerHTML=settingsSheet()},
  theme(v){S.set('theme',v);render(1)},
