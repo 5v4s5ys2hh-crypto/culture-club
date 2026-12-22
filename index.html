@@ -342,7 +342,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='8.3'; // keep in step with V in sw.js
+const APP_VERSION='8.4'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -592,6 +592,11 @@ function slErr(i){if(i.dataset.err)return;i.dataset.err=1;const m=document.creat
  if(navigator.onLine){m.innerHTML='This page did not load.';const b=document.createElement('button');b.className='btn sm alt';b.textContent='Try again';b.onclick=e=>{e.stopPropagation();delete i.dataset.err;i.style.display='';i.src=i.src.split('?')[0]+'?r='+Date.now();m.remove()};m.appendChild(b)}
  else m.innerHTML='You are offline and this page is not saved yet. When you are online, tap <b>Save for offline</b> on this lecture.';
  i.style.display='none';i.after(m)}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+async function savePicBank(){try{if(!('caches' in window)||!navigator.onLine||localStorage.getItem('ccpb')===String(D.pbank.length))return;
+  const c=await caches.open('cultureclub-seen');for(let i=0;i<D.pbank.length;i+=4)await Promise.all(D.pbank.slice(i,i+4).map(async p=>{if(await c.match(p.img))return;const r=await fetch(p.img);if(!r.ok)throw 0;await c.put(p.img,r)}));
+  localStorage.setItem('ccpb',String(D.pbank.length))}catch(e){}}
+setTimeout(savePicBank,12000);
 function watchSlides(){if(slideObs){slideObs.disconnect();slideObs=null}if(!(tab==='study'&&sub.study==='slides'&&slideDoc)||!('IntersectionObserver' in window))return;let t=0;
  slideObs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const n=+e.target.dataset.n;clearTimeout(t);t=setTimeout(()=>{const p=S.get('slidePos',{});if(p[slideDoc]!==n){p[slideDoc]=n;S.set('slidePos',p)}},700)}})},{rootMargin:'-45% 0px -45% 0px'});
  document.querySelectorAll('.sp').forEach(f=>slideObs.observe(f))}
@@ -1048,7 +1053,7 @@ Object.assign(A,{
  design(v){S.set('design',v);render(1)},
  openTopicH(v,el,e){if(e)e.preventDefault();openTopic=v;A.tab('study')},
  studyGo(v){studyCo=v;openTopic=null;A.tab('study')},
- async update(){try{const r=await navigator.serviceWorker.getRegistration();if(r){await r.update();if(r.waiting||r.installing){toast('Updating…');setTimeout(()=>location.reload(),800);return}}}catch(e){}toast('You have the latest version','success')},
+ async update(){const r=window.checkUpdate?await checkUpdate():'offline';if(r==='new')toast('Getting the new version…');else if(r==='latest')toast('You have the latest version','success');else toast('No internet right now. The app still works.')},
  async coachOn(){const u=(S.get('worker','')||'').trim();if(!u){toast('Add your Worker link first.');return}
   if(!('Notification' in window)||!('serviceWorker' in navigator)){toast('Open the app from its Home Screen icon to turn on notifications.');return}
   toast('Daily coach notes are not switched on yet. They come in a later update, after your Worker is set up.')}
@@ -1059,11 +1064,23 @@ addEventListener('glass:ready',nav);
 </script>
 <script src="glass/dist/glass.js" defer></script>
 <script>
-if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
- const had=!!navigator.serviceWorker.controller;let reloaded=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;try{toast('Updating to the newest version…')}catch(e){}setTimeout(()=>location.reload(),600)}});
- addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}));
-}
+/* Offline and updates. The app opens from the saved copy; a new version is fetched in the background.
+   It switches over by itself only if you have not touched anything yet (or after 30 minutes away), so nothing
+   you are typing is ever lost. Otherwise the new version is there the next time you open the app. */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){(()=>{
+ const sw=navigator.serviceWorker,had=!!sw.controller;let due=false,done=false,touched=false,away=0,force=false;
+ const go=()=>{if(due&&!done){done=true;location.reload()}};
+ ['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{touched=true},{capture:true,passive:true}));
+ sw.addEventListener('controllerchange',()=>{if(!had)return;due=true;if(force||!touched)setTimeout(()=>{if(force||!touched)go()},300)});
+ const reg=sw.register('sw.js').catch(()=>null);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){away=Date.now();return}
+  const a=document.activeElement,typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);if(due&&away&&Date.now()-away>18e5&&!typing){go();return}
+  reg.then(r=>r&&r.update()).catch(()=>{})});
+ /* the "Check for update" button: 'new' (reloads by itself), 'latest', or 'offline' */
+ window.checkUpdate=async()=>{if(due){go();return'new'}try{const r=await sw.getRegistration();if(!r)return'offline';
+  await Promise.race([r.update(),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),10000))]);
+  if(r.installing||r.waiting||due){force=true;if(due)go();return'new'}return'latest'}catch(e){return'offline'}};
+})()}
 </script>
 </body>
 </html>
