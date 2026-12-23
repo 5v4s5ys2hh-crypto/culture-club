@@ -360,7 +360,7 @@ input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-
 /* mind maps 9.2 */
 body{overflow-x:clip!important}.top{position:relative}
 .mmh{margin:2px 4px 8px}.mmh h2{font-size:32px;line-height:1.08;margin:0}.mmh .sub{color:var(--muted);font-size:15px;margin-top:5px}
-.mmstick{position:sticky;top:env(safe-area-inset-top);z-index:4;margin:0 -16px;padding:6px 16px;background:color-mix(in srgb,var(--base) 94%,transparent)}
+.mmstick{position:sticky;top:env(safe-area-inset-top);z-index:4;margin:0 -16px;padding:6px 16px;background:var(--base)}
 .mmstick .mmbar{margin:0;flex-wrap:nowrap}.mmstick input{flex:1;min-width:0;margin:0;padding:11px 14px}.mmstick .btn{flex:none;margin:0}
 .mmopt{padding:12px 14px;margin:8px 0 4px}.mmopt .mmbar{margin:0 0 8px}.mmopt .mmbar:last-child{margin:0}.mmopt .btn{margin:0}
 .mmwrap{border-top:0;padding-top:8px}
@@ -558,7 +558,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='9.4'; // keep in step with V in sw.js
+const APP_VERSION='9.5'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
