@@ -339,6 +339,12 @@ html[data-design=glow] .tile{border-radius:30px;box-shadow:0 14px 40px color-mix
 html[data-design=glow] .btn:not(.alt){box-shadow:0 8px 24px color-mix(in srgb,var(--hint) 45%,transparent)}
 @media (min-width:760px){main{padding:10px 28px 30px}.hero h2{font-size:54px}.sheet{align-items:center}.sheet>div{border-radius:28px}.qa{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* small round buttons keep their look but catch a whole fingertip */
+.mmx{position:relative}.mmx::after{content:'';position:absolute;inset:-7px}
+.cstat{display:flex;align-items:center;min-height:44px;margin:-10px 4px 0}
+/* iPhone: Safari only sends taps to things that look tappable, and draws search boxes its own way */
+[data-a],summary{cursor:pointer}
+input[type=search]{-webkit-appearance:none;appearance:none}input[type=search]::-webkit-search-decoration,input[type=search]::-webkit-search-results-button{display:none}
 /* tools 9.3 */
 .today b{font:400 56px/1 var(--serif);display:block;margin:4px 0}.today p{margin:0 0 12px}.srsb{margin-top:16px}.srsb small{display:block;margin-top:8px;color:var(--tmuted)}
 .rate{grid-template-columns:repeat(3,minmax(0,1fr))}.rate .btn{display:flex;flex-direction:column;gap:3px;line-height:1.15;padding-left:6px;padding-right:6px}.rate .btn small{font:500 12px/1.2 var(--sans);opacity:.9}
@@ -358,7 +364,7 @@ body{overflow-x:clip!important}.top{position:relative}
 .mmstick .mmbar{margin:0;flex-wrap:nowrap}.mmstick input{flex:1;min-width:0;margin:0;padding:11px 14px}.mmstick .btn{flex:none;margin:0}
 .mmopt{padding:12px 14px;margin:8px 0 4px}.mmopt .mmbar{margin:0 0 8px}.mmopt .mmbar:last-child{margin:0}.mmopt .btn{margin:0}
 .mmwrap{border-top:0;padding-top:8px}
-.mmwrap.sp{height:calc(100dvh - 280px);min-height:360px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 40%,transparent)}
+.mmwrap.sp{height:calc(100vh - 280px);height:calc(100dvh - 280px);min-height:360px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--card) 40%,transparent)}
 .mn.gon{max-width:calc(100% - 46px)!important;vertical-align:middle}.mmx.go{width:36px;height:36px;border:0;border-radius:50%;background:var(--accent);color:var(--on);font:500 20px/1 var(--sans);vertical-align:middle;margin-left:8px}
 .co .orgh{margin:0}#mlr .topic .tx>span{display:block;margin-top:3px}
 .mpics{display:flex;gap:8px;overflow-x:auto;padding:4px 0;-webkit-overflow-scrolling:touch;max-width:calc(100vw - 74px)}
@@ -552,7 +558,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='9.3'; // keep in step with V in sw.js
+const APP_VERSION='9.4'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -1189,6 +1195,8 @@ const A={
 })();
 document.addEventListener('click',e=>{if(window.__swiped&&Date.now()-window.__swiped<400){window.__swiped=0;return}const el=e.target.closest('[data-a]');if(!el||el.tagName==='TEXTAREA')return;const f=A[el.dataset.a];if(f)f(el.dataset.v,el,e)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.cid){if(d.open)calcOpen[d.dataset.cid]=1;else delete calcOpen[d.dataset.cid]}},true);
+const typeIn=el=>{const app=$('#app');if(el.parentElement!==app){const id=el.id,p=el.selectionStart;render(1);const n=$('#'+id);if(n){n.focus();n.setSelectionRange(p,p)}return}
+ const t=document.createElement('div');t.innerHTML=VIEWS[tab]();const n=t.querySelector('#'+el.id);if(!n)return;app.dataset.anim='0';while(el.nextSibling)el.nextSibling.remove();while(n.nextSibling)app.appendChild(n.nextSibling);const cr=$('#cvr');if(cr)cr.innerHTML=convRes()};
 document.addEventListener('input',e=>{const el=e.target;
  if(el.dataset&&el.dataset.cin){const d=el.closest('[data-cid]'),id=d.dataset.cid;$('#cr-'+id).innerHTML=calcRes(id,calcVals(id,d));return}
  if(el.id==='mmq'){mapQ=qn(el.value).trim();if(mapQ.length<2)mapQ='';const t=$('#mmtree');if(t)t.innerHTML=mmTree();const s2=$('#mmst');if(s2)s2.textContent=mmStat();mmCenter();return}
@@ -1196,7 +1204,7 @@ document.addEventListener('input',e=>{const el=e.target;
  if(el.id==='mlq'){mlQ=el.value;$('#mlr').innerHTML=mlBody();return}
  if(el.id==='cvv'){$('#cvr').innerHTML=convRes();return}
  if(el.id==='cvi'){convI=+el.value;render(1);return}
- if(el.id==='dxq'||el.id==='calcq'){if(el.id==='dxq')dxQ=el.value;else calcQ=el.value;const id=el.id,p=el.selectionStart;render(1);const n=$('#'+id);if(n){n.focus();n.setSelectionRange(p,p)}return}if(el.id==='toolCo'){toolCo=el.value;render(1);return}if(el.dataset&&el.dataset.a==='note'){notes[el.dataset.v]=el.value;S.set('notes',notes)}if(el.id==='fm'&&!tm.running&&tm.mode==='focus'){tm.focus=+el.value||25;tm.left=tm.focus*60;const c=$('#clk');if(c)c.textContent=fmt(tm.left)}if(el.id==='bm'&&!tm.running&&tm.mode==='break'){tm.brk=+el.value||5;tm.left=tm.brk*60;const c=$('#clk');if(c)c.textContent=fmt(tm.left)}if(el.id==='atq'){atQ=el.value;const p=el.selectionStart;render();const n=$('#atq');if(n){n.focus();n.setSelectionRange(p,p)}}if(el.id==='mq'){mediaQ=el.value;const p=el.selectionStart;render();const n=$('#mq');if(n){n.focus();n.setSelectionRange(p,p)}}});
+ if(el.id==='dxq'||el.id==='calcq'){if(el.id==='dxq')dxQ=el.value;else calcQ=el.value;typeIn(el);return}if(el.id==='toolCo'){toolCo=el.value;render(1);return}if(el.dataset&&el.dataset.a==='note'){notes[el.dataset.v]=el.value;S.set('notes',notes)}if(el.id==='fm'&&!tm.running&&tm.mode==='focus'){tm.focus=+el.value||25;tm.left=tm.focus*60;const c=$('#clk');if(c)c.textContent=fmt(tm.left)}if(el.id==='bm'&&!tm.running&&tm.mode==='break'){tm.brk=+el.value||5;tm.left=tm.brk*60;const c=$('#clk');if(c)c.textContent=fmt(tm.left)}if(el.id==='atq'){atQ=el.value;typeIn(el)}if(el.id==='mq'){mediaQ=el.value;typeIn(el)}});
 
 /* ---------- home: exam countdown, plan, AI ---------- */
 const DAY=86400000,START=new Date(2027,0,3);
