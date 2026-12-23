@@ -88,7 +88,7 @@ h4,.lbl{display:block;font:600 12px/1.2 var(--sans);letter-spacing:.12em;text-tr
 .card{position:relative;margin-top:14px;padding:16px;border-radius:24px;background:var(--card);border:1px solid var(--edge);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
 .card ul{margin:4px 0 0;padding-left:20px}.card li{margin:3px 0}
 .tile{border:0;color:var(--tink);-webkit-backdrop-filter:none;backdrop-filter:none;overflow:hidden}
-.tile::after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;top:-44px;right:-34px;background:rgba(255,255,255,.28);pointer-events:none;z-index:0;animation:drift 9s ease-in-out infinite alternate}
+.tile::after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;top:-44px;right:-34px;background:rgba(255,255,255,.28);pointer-events:none;z-index:0;animation:drift 7s ease-in-out 2 alternate}
 @keyframes drift{to{transform:translate(-14px,10px) scale(1.12)}}
 .tile>*{position:relative;z-index:1}.tile .lbl,.tile h4,.tile .muted,.tile small{color:var(--tmuted)}
 .t1{background:var(--t1)}.t2{background:var(--t2)}.t3{background:var(--t3)}.t4{background:var(--t4)}
@@ -197,7 +197,7 @@ tr:last-child td{border-bottom:0}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30}
 #navp{display:flex;justify-content:space-around;gap:2px;margin:0 12px calc(10px + env(safe-area-inset-bottom));padding:6px;border-radius:30px;background:var(--card);border:1px solid var(--edge);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%)}
 #navp button{flex:1;min-width:0;min-height:52px;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11px var(--sans);border-radius:24px}
-#navp button.on{color:var(--tink);background:var(--t1)}
+#navp button.on{color:var(--tink);background:var(--t1)}#navp{--mo-pill:var(--t1);--mo-br:24px}#navp button{transition:color .25s}
 #navp svg,nav.glass svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav[hidden]{display:none!important}
 .toastx{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:95;max-width:88vw;padding:12px 18px;border-radius:999px;background:var(--ink);color:var(--base);font-size:15px;box-shadow:var(--shadow);animation:fade .2s}
@@ -339,6 +339,12 @@ html[data-design=glow] .tile{border-radius:30px;box-shadow:0 14px 40px color-mix
 html[data-design=glow] .btn:not(.alt){box-shadow:0 8px 24px color-mix(in srgb,var(--hint) 45%,transparent)}
 @media (min-width:760px){main{padding:10px 28px 30px}.hero h2{font-size:54px}.sheet{align-items:center}.sheet>div{border-radius:28px}.qa{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* smooth scrolling: only the top and bottom bars blur what is behind them. Blur on every card made phones stutter. */
+.card,.topic,.opt,.media,.at,.seg,.coh,.iconbtn,.chip,table{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#app{overflow-x:clip}
+#navp{background:linear-gradient(var(--card),var(--card)),var(--base)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.bg *,html.bg *::before,html.bg *::after{animation-play-state:paused!important}
+.soff .bar{margin:12px 0 10px}.soff b{font-weight:600}
 </style>
 <script>/* paint the saved look before the page shows */
 try{var g=function(k,d){var v=localStorage.getItem('cc_'+k);return v==null?d:JSON.parse(v)},h=document.documentElement,lk=g('look','classic'),pr=g('lookPair',null),th=g('theme','auto');
@@ -353,6 +359,13 @@ try{var g=function(k,d){var v=localStorage.getItem('cc_'+k);return v==null?d:JSO
 <nav id="nav" hidden></nav><div id="fs" hidden></div><nav id="navp" hidden></nav>
 <div id="sheet"></div>
 <script>
+/* No internet call may hang. A phone often shows signal while nothing gets through, so every call gives up after
+   20 seconds (50 for an AI answer) with a plain message, and the app carries on with what is on the phone. */
+(()=>{const F=window.fetch.bind(window),
+ say=()=>{throw Object.assign(new Error(document.documentElement.lang==='ar'?'ما فيه نت الحين':'no internet right now'),{name:'NetError'})};
+ window.fetch=(u,o)=>{o=o||{};if(o.signal)return F(u,o);
+  const c=new AbortController();setTimeout(()=>c.abort(),/\/ai\//.test(String(u&&u.url||u))&&o.method==='POST'?50000:20000);
+  return F(u,Object.assign({},o,{signal:c.signal})).then(r=>{for(const k of['json','text','blob']){const f=r[k].bind(r);r[k]=()=>f().catch(e=>{if(c.signal.aborted)say();throw e})}return r},say)}})();
 /* Motion kit: small movements that show what changed.
    Rolling numbers, tick dial, segmented bars, bar chart, stars, card flip, button that turns into a tick, colour wash.
    How it works: screens are redrawn as plain HTML that is always correct on its own. After each redraw MO.scan() compares
@@ -420,8 +433,9 @@ const MO=(()=>{
  function run(el){const k=el.dataset.mk;try{last.set(k,RUN[el.dataset.mo](el,last.get(k)))}catch(e){last.delete(k)}}
  function scan(root){const L=(root||document).querySelectorAll('[data-mo]:not([data-md])');if(L.length){
    const quiet=off()||document.hidden,H=innerHeight,go=[],wait=[];
-   L.forEach(el=>{el.dataset.md='1';const k=el.dataset.mk;if(quiet){last.set(k,el.dataset.mo==='b'?undefined:val(el));return}
-    if(el.dataset.mo!=='b'&&last.has(k)&&last.get(k)===val(el))return;const r=el.getBoundingClientRect();(r.top<H&&r.bottom>0&&r.width?go:wait).push(el)});
+   const A=[...L].filter(el=>{const k=el.dataset.mk;if(quiet){last.set(k,el.dataset.mo==='b'?undefined:val(el));return false}
+    return el.dataset.mo==='b'||!last.has(k)||last.get(k)!==val(el)}),R=A.map(el=>el.getBoundingClientRect());L.forEach(el=>{el.dataset.md='1'});
+   A.forEach((el,i)=>{const r=R[i];(r.top<H&&r.bottom>0&&r.width?go:wait).push(el)});
    go.forEach(run);if(wait.length){if(!io&&'IntersectionObserver'in window)io=new IntersectionObserver(E=>E.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);if(e.target.isConnected&&!off())run(e.target)}}));if(io)wait.forEach(el=>io.observe(el))}}
   popped()}
  /* a little pop on the thing you just switched on */
@@ -452,7 +466,28 @@ const MO=(()=>{
  const forget=(...p)=>{for(const k of [...last.keys()])if(p.some(x=>k.startsWith(x)))last.delete(k)};
  const pop=el=>{if(el&&!off())an(el,[{transform:'scale(.9)'},{transform:'scale(1.05)',offset:.55},{transform:'none'}],{duration:380,easing:'ease-out'})};
 
+ /* ---- bottom bar ----
+    The glass bar is drawn by the graphics chip and is by far the heaviest thing on screen. This watches real frames on this
+    phone: in Low Power Mode, or when changing tabs drops frames twice, the light bar takes over (a plain bar whose
+    marker slides). Your choice in Settings always wins. */
+ let barMode=()=>'auto',barKey='mo.bar',barDraw=()=>{},strikes=0,base=0,seeing=false;
+ const until=v=>{try{if(v!==undefined)localStorage.setItem(barKey,String(v));return+(localStorage.getItem(barKey)||0)}catch(e){return 0}};
+ const light=()=>{const m=barMode();return m==='light'||off()||(m!=='glass'&&until()>Date.now())};
+ const frames=(ms,cb)=>{let t0=0,l=0;const d=[];const f=t=>{if(document.hidden){cb([]);return}if(!t0)t0=t;else d.push(t-l);l=t;if(t-t0<ms)requestAnimationFrame(f);else cb(d)};requestAnimationFrame(f)};
+ const lighten=h=>{until(Date.now()+h*36e5);strikes=0;barDraw()};
+ const watch=()=>{if(!window.requestAnimationFrame)return;
+  setTimeout(()=>{if(!light()&&barMode()==='auto')frames(700,d=>{if(d.length<8)return;d.sort((a,b)=>a-b);base=d[d.length>>1];if(base>26)lighten(12)})},3000);
+  addEventListener('click',e=>{if(seeing||!base||barMode()!=='auto'||light()||!e.target.closest||!e.target.closest('nav.glass'))return;seeing=true;
+   setTimeout(()=>frames(750,d=>{seeing=false;if(d.length<4)return;const all=d.reduce((a,b)=>a+b,0),late=d.filter(x=>x>base*1.9).reduce((a,b)=>a+b,0);if(late/all>.3){if(++strikes>1)lighten(24*14)}else strikes=0}),120)},true)};
+ function nav(el,tabs,cur,attr){const i=Math.max(0,tabs.findIndex(t=>t.v===cur)),sig=tabs.map(t=>t.v+t.label).join('|');
+  if(el.dataset.sig!==sig){el.dataset.sig=sig;el.classList.add('mo-nav');el.style.setProperty('--n',tabs.length);
+   el.innerHTML='<i aria-hidden="true"></i>'+tabs.map(t=>`<button ${attr}="tab" data-v="${esc(t.v)}" aria-label="${esc(t.label)}"><svg viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg><span>${esc(t.label)}</span></button>`).join('')}
+  el.style.setProperty('--i',i);el.querySelectorAll('button').forEach((b,k)=>{b.classList.toggle('on',k===i);if(k===i)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+
  const css=document.createElement('style');css.textContent=`
+.mo-nav{position:fixed;isolation:isolate}.mo-nav>i{position:absolute;z-index:-1;top:6px;height:52px;left:6px;width:calc((100% - 12px)/var(--n));border-radius:var(--mo-br,22px);background:var(--mo-pill);transform:translateX(calc(var(--i)*100%));transition:transform .38s cubic-bezier(.3,1.25,.5,1)}
+[dir=rtl] .mo-nav>i{left:auto;right:6px;transform:translateX(calc(var(--i)*-100%))}
+.mo-nav>button,.mo-nav>button.on{background:none!important;box-shadow:none!important}.mo-nav>button::after{display:none!important}
 .mo-n{font-variant-numeric:tabular-nums;display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .mo-n>span{display:inline-block;white-space:pre}.mo-d{position:relative}mo-w,mo-o{display:inline-block}mo-o{position:absolute;left:0;top:0}
 .mo-t{position:relative;display:block}.mo-t .mo-new,.mo-t .mo-old{display:block}.mo-t .mo-old{position:absolute;inset:0;pointer-events:none}
@@ -469,9 +504,9 @@ const MO=(()=>{
 .mo-sw{display:inline-block}
 html.mo-wash::view-transition-old(root){animation:none;z-index:0}html.mo-wash::view-transition-new(root){animation:mowash .62s cubic-bezier(.4,0,.2,1) both;z-index:1;mix-blend-mode:normal}
 @keyframes mowash{from{clip-path:circle(0 at var(--wx) var(--wy))}to{clip-path:circle(var(--wr) at var(--wx) var(--wy))}}
-@media (prefers-reduced-motion:reduce){.mo-seg i::after,.mo-dial line,.mo-bar i{transition:none!important}}`;
+@media (prefers-reduced-motion:reduce){.mo-seg i::after,.mo-dial line,.mo-bar i,.mo-nav>i{transition:none!important}}`;
  document.head.appendChild(css);
- return{num,text,seg,dial,bars,stars,scan,flip,swap,still,wash,set,setDial,pop,forget,off,get btn(){return click&&performance.now()-click.t<3000?click.el:null},setup(o){offFn=o.off||offFn;
+ return{nav,light,num,text,seg,dial,bars,stars,scan,flip,swap,still,wash,set,setDial,pop,forget,off,get btn(){return click&&performance.now()-click.t<3000?click.el:null},setup(o){offFn=o.off||offFn;barMode=o.bar||barMode;barKey=o.key||barKey;barDraw=o.redraw||barDraw;watch();
   /* redraws of any part of the page are picked up here, before they are shown */
   new MutationObserver(()=>scan()).observe(document.body,{childList:true,subtree:true});scan()}};
 })();
@@ -484,7 +519,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='9.0'; // keep in step with V in sw.js
+const APP_VERSION='9.1'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -501,9 +536,9 @@ let saved=S.get('saved',{}),notes=S.get('notes',{}),spot=S.get('spot',null),log=
 const T=id=>D.topics.find(t=>t.id===id);
 const isSaved=k=>!!saved[k];
 
-function nav(){const G=window.PlannerGlass,n=$('#nav'),p=$('#navp');
+function nav(){const G=MO.light()?null:window.PlannerGlass,n=$('#nav'),p=$('#navp');
  if(G){p.hidden=true;n.hidden=false;G.nav(n,TABS.map(t=>({value:t[0],label:t[1],icon:IC[t[0]]})),tab,v=>A.tab(v));return}
- n.hidden=true;p.hidden=false;p.innerHTML=TABS.map(t=>`<button class="${tab===t[0]?'on':''}" data-a="tab" data-v="${t[0]}" aria-label="${t[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[t[0]]}</svg><span>${t[1]}</span></button>`).join('')}
+ n.hidden=true;p.hidden=false;MO.nav(p,TABS.map(t=>({v:t[0],label:t[1],icon:IC[t[0]]})),tab,'data-a')}
 const pl=(n,w)=>n+' '+w+(n===1?'':'s');
 const hero=(k,t,s)=>`<section class="hero"><div class="kick">${k}</div><h2>${t}</h2>${s?`<div class="sub">${s}</div>`:''}</section>`;
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
@@ -698,7 +733,7 @@ function viewCalc(){const q=calcQ.trim().toLowerCase();
 function viewSlides(){
  if(slideDoc){const d=SLD(slideDoc);let h=`<button class="back" data-a="slidesBack">‹ All slides</button>`+hero(esc(d.course),esc(d.title)+' slides',`${d.pages} pages · tap any page for full screen`);
   h+=`<div class="lchips">${D.slides.map(x=>`<button class="chip ${x.id===d.id?'on':''}" data-a="openSlides" data-v="${x.id}:${(S.get('slidePos',{})[x.id])||1}">${esc(x.title)}</button>`).join('')}</div>`;
-  h+=`<div class="row"><button class="btn" data-a="fsOpen" data-v="${d.id}:${(S.get('slidePos',{})[d.id])||1}">⛶ Full screen</button><button class="btn alt" data-a="slOff" data-v="${d.id}">${S.get('slOff',{})[d.id]?'✓ Saved offline':'Save for offline'}</button></div>`;
+  h+=`<div class="row"><button class="btn" data-a="fsOpen" data-v="${d.id}:${(S.get('slidePos',{})[d.id])||1}">⛶ Full screen</button><button class="btn alt" data-a="slOff" data-v="${d.id}">${SOFF.full(d.id)?'✓ On this phone':'Save for offline'}</button></div>`;
   const ts=D.topics.filter(t=>t.slide&&t.slide.doc===d.id);
   if(ts.length)h+=`<div class="chips">${ts.map(t=>`<button class="chip" data-a="slideJump" data-v="${t.slide.page}">${esc(t.title.replace(/^(Virology|Mycology|Parasitology|Hematology): /,''))}</button>`).join('')}</div>`;
   h+=`<div class="row"><input id="pgn" type="number" inputmode="numeric" min="1" max="${d.pages}" placeholder="Go to page (1-${d.pages})" style="flex:1;margin:0"><button class="btn sm" data-a="slideGoBtn">Go</button></div>`;
@@ -706,11 +741,11 @@ function viewSlides(){
   return h+`<button class="btn alt" data-a="slidesBack">Back to all slides</button>`}
  const pos=S.get('slidePos',{});
  let h=hero('Lecture slides','Slides',`${D.slides.reduce((a,x)=>a+x.pages,0)} pages from ${D.slides.length} lectures`)+segc('subS','slides',[['topics','Topics'],['slides','Slides'],['maps','Maps']])+contCard();
- const off=S.get('slOff',{}),nOff=D.slides.filter(x=>off[x.id]).length,stars=Object.keys(saved).filter(k=>k.startsWith('s:'));
- h+=`<div class="row"><button class="btn alt" data-a="slOffAll">${nOff===D.slides.length?'✓ All slides saved offline':'Save all slides for offline ('+nOff+'/'+D.slides.length+')'}</button></div>`;
+ const stars=Object.keys(saved).filter(k=>k.startsWith('s:'));
+ h+=SOFF.card();
  if(stars.length)h+=`<h3 class="orgh">Starred pages</h3><div class="lchips">${stars.map(k=>{const [,dd,nn]=k.split(':');const x=SLD(dd);return x?`<button class="chip" data-a="fsOpen" data-v="${dd}:${nn}">★ ${esc(x.title)} p.${nn}</button>`:''}).join('')}</div>`;
  h+=`<h3 class="orgh">All lectures</h3>`;
- D.slides.forEach(d=>{const last=pos[d.id]||0;h+=`<button class="topic" data-a="openSlides" data-v="${d.id}:${last||1}"><img class="slth" src="${simg(d.id,Math.min(2,d.pages))}" alt="" loading="lazy"><span class="tx"><b>${esc(d.title)}</b><span>${d.pages} pages${last>1?' · you were on page '+last:''}${off[d.id]?' · offline ✓':''}</span></span><span class="chev">›</span></button>`});
+ D.slides.forEach(d=>{const last=pos[d.id]||0;h+=`<button class="topic" data-a="openSlides" data-v="${d.id}:${last||1}"><img class="slth" src="${simg(d.id,Math.min(2,d.pages))}" alt="" loading="lazy"><span class="tx"><b>${esc(d.title)}</b><span>${d.pages} pages${last>1?' · you were on page '+last:''}${SOFF.full(d.id)?' · on this phone ✓':''}</span></span><span class="chev">›</span></button>`});
  return h}
 let fs=null;
 function fsRender(){const el=$('#fs');if(!fs){el.hidden=true;el.innerHTML='';document.documentElement.style.overflow='';return}
@@ -728,12 +763,36 @@ function fsRender(){const el=$('#fs');if(!fs){el.hidden=true;el.innerHTML='';doc
  document.addEventListener('dblclick',e=>{if(fs&&e.target.closest('#fsimg')){fs.z=!fs.z;fsRender()}});
  document.addEventListener('keydown',e=>{if(!fs)return;if(e.key==='ArrowRight')A.fsGo('1');if(e.key==='ArrowLeft')A.fsGo('-1');if(e.key==='Escape')A.fsClose()});
 })();
-async function cacheSlides(ids){const urls=[];ids.forEach(id=>{const d=SLD(id);for(let n=1;n<=d.pages;n++)urls.push(simg(id,n))});
- if(!('caches' in window)){toast('Offline saving is not supported here','error');return false}
- const c=await caches.open('cultureclub-slides');let done=0,fail=0;toast(`Saving ${urls.length} pages…`);
- for(let i=0;i<urls.length;i+=6){await Promise.all(urls.slice(i,i+6).map(async u=>{try{if(!(await c.match(u))){const r=await fetch(u);if(r.ok)await c.put(u,r);else fail++}}catch(e){fail++}done++}));if(i%60===0&&i)toast(`Saving pages… ${done} of ${urls.length}`)}
- if(fail){toast(`${fail} pages did not save. Try again on Wi-Fi.`,'error');return false}
- const o=S.get('slOff',{});ids.forEach(id=>o[id]=1);S.set('slOff',o);toast('Saved for offline','success');rerender();return true}
+/* Which slide pages are really on this phone (counted from the phone's storage, not from a remembered tick),
+   and saving the rest. If it is interrupted, it carries on by itself the next time there is internet. */
+const SOFF={n:null,by:{},job:false,msg:'',total:D.slides.reduce((a,d)=>a+d.pages,0),MB:57,
+ path:u=>new URL(u,location.href).pathname,
+ want(v){try{if(v)localStorage.setItem('ccslwant',JSON.stringify(v));return JSON.parse(localStorage.getItem('ccslwant')||'null')}catch(e){return null}},
+ full:id=>(SOFF.by[id]||0)>=SLD(id).pages,
+ async keys(){const a=await caches.open('cultureclub-seen'),b=await caches.open('cultureclub-slides'),h=new Set((await a.keys()).map(q=>new URL(q.url).pathname));
+  for(const q of await b.keys()){const p=new URL(q.url).pathname;if(h.has(p))await b.delete(q);else h.add(p)}return h}, // one copy of each page is enough
+ async scan(){if(!('caches' in window)||SOFF.job)return;const h=await SOFF.keys();let n=0;D.slides.forEach(d=>{let c=0;for(let i=1;i<=d.pages;i++)if(h.has(SOFF.path(simg(d.id,i))))c++;SOFF.by[d.id]=c;n+=c});SOFF.n=n;
+  if(!SOFF.want())SOFF.want(Object.keys(S.get('slOff',{})).filter(id=>SLD(id)&&SOFF.by[id]));SOFF.paint()},
+ async save(ids,quiet){if(!('caches' in window)){toast('Offline saving is not supported here','error');return}
+  SOFF.want([...new Set([...(SOFF.want()||[]),...ids])]);
+  if(SOFF.job){if(!quiet)toast('Added. It is already saving, and you can keep using the app.');return}
+  if(navigator.onLine===false){SOFF.msg='No internet now. It starts by itself when you are back online.';SOFF.paint();if(!quiet)toast('No internet now. It starts by itself when you are back online.');return}
+  SOFF.job=true;SOFF.msg='';SOFF.paint();let bad=0,room=true;
+  try{const c=await caches.open('cultureclub-seen');
+   for(let round=0;round<3&&bad<5&&room;round++){const h=await SOFF.keys(),L=[];(SOFF.want()||[]).forEach(id=>{const d=SLD(id);if(d)for(let n=1;n<=d.pages;n++){const u=simg(id,n);if(!h.has(SOFF.path(u)))L.push([u,id])}});if(!L.length)break;let i=0;
+    await Promise.all([1,2,3,4,5].map(async()=>{while(i<L.length&&bad<5&&room){const[u,id]=L[i++];try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);await c.put(u,r);bad=0;SOFF.by[id]++;SOFF.n++;if(SOFF.n%4===0)SOFF.paint()}catch(e){if(e&&e.name==='QuotaExceededError')room=false;else bad++}}}))}}
+  catch(e){bad=5}
+  SOFF.job=false;const left=(SOFF.want()||[]).some(id=>SLD(id)&&!SOFF.full(id));SOFF.msg=!room?'Your phone is out of space. Free some, then try again.':left?'Paused: the internet stopped. It carries on by itself.':'';
+  SOFF.paint();const a=document.activeElement;if(tab==='study'&&sub.study==='slides'&&!fs&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))render(1);
+  if(!left&&!quiet)toast('Saved on this phone. These slides now open with no internet.','success')},
+ resume(){const w=SOFF.want()||[];if(SOFF.n!==null&&!SOFF.job&&navigator.onLine!==false&&w.some(id=>SLD(id)&&!SOFF.full(id)))SOFF.save([],true)},
+ card(home){const n=SOFF.n,T0=SOFF.total;if(n===null)return home?'<div class="soff" data-h="1"></div>':'<div class="soff"></div>';const all=n>=T0;if(all&&home)return'<div class="soff" data-h="1"></div>';
+  return `<div class="card soff" ${home?'data-h="1"':''}>${all?`<b>✓ All ${T0} slide pages are on this phone</b><div class="help">They open with no internet.</div>`
+   :`<b>Slides on this phone</b><div class="bar"><i style="width:${(n/T0*100).toFixed(1)}%"></i></div><div class="help">${n} of ${T0} pages. ${SOFF.job?'Saving now, you can keep using the app.':SOFF.msg||'Save them once and every lecture opens with no internet. About '+Math.max(1,Math.round((1-n/T0)*SOFF.MB))+' MB, so Wi-Fi is best.'}</div>${SOFF.job?'':'<button class="btn alt" data-a="slOffAll">Save all slides</button>'}`}</div>`},
+ paint(){document.querySelectorAll('.soff').forEach(e=>{e.outerHTML=SOFF.card(!!e.dataset.h)});const l=document.getElementById('offline1');if(l)l.textContent=SOFF.line()},
+ line(){return 'With no internet: everything in the app works except the AI helper and cloud save.'+(SOFF.n===null?'':` Slides on this phone: ${SOFF.n} of ${SOFF.total} pages.`)}};
+setTimeout(()=>SOFF.scan().catch(()=>{}),300);setTimeout(SOFF.resume,5000);
+addEventListener('online',()=>setTimeout(SOFF.resume,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(SOFF.resume,1500)});
 function slErr(i){if(i.dataset.err)return;i.dataset.err=1;const m=document.createElement('div');m.className='slerr';
  if(navigator.onLine){m.innerHTML='This page did not load.';const b=document.createElement('button');b.className='btn sm alt';b.textContent='Try again';b.onclick=e=>{e.stopPropagation();delete i.dataset.err;i.style.display='';i.src=i.src.split('?')[0]+'?r='+Date.now();m.remove()};m.appendChild(b)}
  else m.innerHTML='You are offline and this page is not saved yet. When you are online, tap <b>Save for offline</b> on this lecture.';
@@ -981,7 +1040,7 @@ const A={
  fsOpen(v){const [d,n]=v.split(':');if(!SLD(d))return;fs={d,n:Math.max(1,Math.min(SLD(d).pages,+n||1)),z:false};fsRender()},
  fsClose(){const d=fs&&fs.d,n=fs&&fs.n;fs=null;fsRender();if(tab==='study'&&sub.study==='slides'&&slideDoc===d){const el=document.getElementById('pg-'+n);if(el)el.scrollIntoView({block:'center'})}},
  fsGo(v){if(!fs)return;const d=SLD(fs.d),n=fs.n+(+v);if(n<1||n>d.pages)return;fs.n=n;fs.z=false;fsRender()},
- slOff(v){cacheSlides([v])},slOffAll(){cacheSlides(D.slides.map(x=>x.id))},
+ slOff(v){SOFF.save([v])},slOffAll(){SOFF.save(D.slides.map(x=>x.id))},
  slideZoom(v){const [d,n0]=v.split(':'),n=+n0,dd=SLD(d),k=`s:${d}:${n}`;sheetOpen='zoom';
   $('#sheet').innerHTML=`<div class="sheet" data-a="closeSheet"><div><div class="row"><h2 style="flex:1">Page ${n}</h2><button class="iconbtn" data-a="closeSheet" aria-label="Close">✕</button></div><img class="big" style="max-height:none;background:#fff" src="${simg(d,n)}" alt="Slide ${n}"><div class="row"><button class="btn alt" data-a="slideZoom" data-v="${d}:${Math.max(1,n-1)}" ${n<=1?'disabled':''}>‹ Previous</button><button class="btn alt" data-a="slideZoom" data-v="${d}:${Math.min(dd.pages,n+1)}" ${n>=dd.pages?'disabled':''}>Next ›</button></div><div class="row"><a class="btn" href="${simg(d,n)}" target="_blank" rel="noopener">Open full size to zoom</a>${kit(k)}</div>${noteLine(k)}</div></div>`},
  closeSheet(v,el,e){if(e&&el.classList.contains('sheet')&&e.target!==el)return;$('#sheet').innerHTML='';sheetOpen='';render(1)}
@@ -1014,11 +1073,11 @@ const applyBk=(d,code)=>{Object.keys(d||{}).forEach(k=>{if(k==='dev'||k==='cloud
 /* Cloud save: automatic (about 10 s after you stop, at most once a minute while you keep going, and when you
    leave the app), protected (a copy with less in it, or older changes from another phone, never overwrites the
    cloud without asking) and with end-of-day copies kept 31 days by the Worker. */
-const CC_META=new Set(['motion','cloudAt','bkAt','dev','tab','subP','subL','theme','look','lookPair','design','worker','prefer','slOff','study','sub','sheet']);
+const CC_META=new Set(['motion','bar','cloudAt','bkAt','dev','tab','subP','subL','theme','look','lookPair','design','worker','prefer','slOff','study','sub','sheet']);
 const CCL={
  dev(){let d='';try{d=localStorage.getItem('ccdevid')||''}catch(e){}if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);try{localStorage.setItem('ccdevid',d)}catch(e){}}return d},
  seen(){try{return+(localStorage.getItem('ccseen')||0)}catch(e){return 0}},setSeen(v){try{localStorage.setItem('ccseen',String(v))}catch(e){}},
- t:0,first:0,last:'',busy:false,again:false,conflict:null,err:'',
+ t:0,first:0,tries:0,rt:0,last:'',busy:false,again:false,conflict:null,err:'',
  data(){const d=snap();['cloudAt','bkAt','dev','tab','subP','subL'].forEach(k=>delete d[k]);return d},
  score(d){let n=0;for(const k in d){if(CC_META.has(k))continue;const v=d[k];if(v==null||v===''||v===false)continue;n+=Array.isArray(v)?v.length:(typeof v==='object'?Object.keys(v).length:1)}return n},
  empty(d){return CCL.score(d)===0},
@@ -1033,8 +1092,8 @@ const CCL={
    const r=await fetch(u+'/save/'+dev+'?score='+CCL.score(data)+'&dev='+CCL.dev()+'&seen='+CCL.seen()+(force?'&force=1':''),{method:'PUT',body,keepalive:hide&&body.length<60000});
    if(r.status===409){const j=await r.json().catch(()=>({}));CCL.conflict={other:j.error==='other'};CCL.err='';if(tab==='home')rerender();CCL.msg();return}
    if(!r.ok)throw new Error(r.status===413?'too big for the cloud':'your Worker said '+r.status);
-   const j=await r.json();CCL.last=key;CCL.err='';CCL.conflict=null;CCL.setSeen(j.at||Date.now());S.set('cloudAt',Date.now());if(manual)toast('Saved to your cloud ✓','success');CCL.msg();{const c=document.querySelector('.cstat');if(c)c.outerHTML=cloudStat()}}
-  catch(e){CCL.err=e.message||'failed';if(manual)toast('Could not save: '+CCL.err,'error');CCL.msg()}
+   const j=await r.json();CCL.last=key;CCL.err='';CCL.tries=0;CCL.conflict=null;CCL.setSeen(j.at||Date.now());S.set('cloudAt',Date.now());if(manual)toast('Saved to your cloud ✓','success');CCL.msg();{const c=document.querySelector('.cstat');if(c)c.outerHTML=cloudStat()}}
+  catch(e){CCL.err=e.message||'failed';CCL.again=false;CCL.tries=Math.min(10,CCL.tries+1);clearTimeout(CCL.rt);CCL.rt=setTimeout(()=>CCL.sched(),CCL.tries*30000);if(manual)toast('Could not save: '+CCL.err,'error');CCL.msg()}
   finally{CCL.busy=false;if(CCL.again){CCL.again=false;CCL.sched()}}},
  line(){if(!wurl())return'Needs the Worker link above. After that it saves by itself.';if(CCL.conflict)return'Paused: check the message on the Home tab.';
   const cl=S.get('cloudAt',0);return(CCL.err?'Waiting: '+CCL.err+'. ':'')+(cl?'Last cloud save: '+new Date(cl).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. ':'Not saved yet. ')+'Saves by itself a few seconds after each change, and when you leave the app.'},
@@ -1068,7 +1127,7 @@ const CCL={
  undo(){let b='';try{b=localStorage.getItem('ccundo')||''}catch(e){}if(!b){toast('No safety copy found','error');return}ask('Undo the last restore?','This puts back how the app looked just before your last restore or merge.','Undo').then(ok=>{if(!ok)return;applyBk(JSON.parse(b));try{localStorage.removeItem('ccundo');localStorage.removeItem('ccundoAt')}catch(e){}toast('Undone','success');setTimeout(()=>location.reload(),900)})}
 };
 window.__cs=k=>{if(['cloudAt','bkAt','dev','tab','subP','subL'].includes(k))return;CCL.sched()};
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')CCL.flush()});
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')CCL.flush();else CCL.sched()});
 addEventListener('pagehide',()=>CCL.flush());addEventListener('online',()=>CCL.sched());
 setTimeout(()=>CCL.sched(),3000);
 const sod=d=>{d=new Date(d);d.setHours(0,0,0,0);return d};
@@ -1119,6 +1178,7 @@ function viewHome0(){
  const wk=weakTopics();
  h+=`<div class="card tile t4"><h4>Weak topics</h4>${wk.length?wk.map(x=>`<p><b>${esc(x.t.title)}</b> · ${x.p}% right</p>`).join(''):'<p>Take a few mock exams and your weakest topics show here.</p>'}</div>`;
  h+=`<h3 class="orgh">By course</h3><div class="card">`+[...new Set(D.topics.map(t=>t.course))].map(co=>{const ts=D.topics.filter(t=>t.course===co),d=ts.filter(t=>done[t.id]).length;return `<div class="tk" data-a="studyGo" data-v="${esc(co)}" style="cursor:pointer"><div style="flex:1"><b style="font-weight:600">${esc(co)}</b><div style="margin:9px 0 2px">${MO.seg('co:'+co,d,ts.length)}</div></div><span class="muted">${MO.num('con:'+co,d,'i')}/${ts.length}</span></div>`}).join('')+`</div>`;
+ h+=SOFF.card(1);
  if(!S.get('bkAt',0)&&!S.get('cloudAt',0))h+=`<div class="card tile t3" data-a="settings"><h4>Keep your progress safe</h4><p>Your progress lives on this phone. Open Settings to save a backup file or turn on cloud save.</p></div>`;
  else{const bk=S.get('bkAt',0),age=bk?Math.floor((Date.now()-bk)/864e5):null;if(age===null||age>=30)h+=`<div class="card row"><div style="flex:1"><b>Save a backup file</b><br><small class="muted">${age===null?'You have no backup file yet.':'Your last one is '+age+' days old.'} It is an extra copy outside the cloud, once a month.</small></div><button class="btn sm" data-a="exportBk">Save</button></div>`}
  return h}
@@ -1154,6 +1214,7 @@ function settingsSheet(){const p=S.get('lookPair',{on:false,day:'cream',night:'s
  ${classic?`<span class="lbl">Culture Club look: light or dark</span>${segc('theme',S.get('theme','auto'),[['auto','Auto'],['light','Light'],['dark','Dark']])}`:''}
  ${p.on?`<span class="lbl">Day look</span><div class="looks">${LOOKS.filter(x=>x[0]!=='classic').map(x=>lookSw(x,p.day===x[0],'lookDay')).join('')}</div><span class="lbl">Night look</span><div class="looks">${LOOKS.filter(x=>x[0]!=='classic').map(x=>lookSw(x,p.night===x[0],'lookNight')).join('')}</div>`:''}
  <span class="lbl">Design</span><div class="looks" style="grid-template-columns:repeat(5,1fr)">${DESIGNS.map(d=>designSw(d,S.get('design','match')===d[0])).join('')}</div><div class="help">“Match look” uses each look’s own design. You can mix any look with any design.</div>
+ <span class="lbl">Bottom bar</span>${segc('bar',S.get('bar','auto'),[['auto','Auto'],['glass','Glass'],['light','Simple']])}<div class="help">Glass is the prettiest and the heaviest. Auto uses the simple one when your phone is in Low Power Mode or starts to stutter.</div>
  <span class="lbl">Animations</span>${segc('motion',S.get('motion','on'),[['on','On'],['off','Off']])}<div class="help">Off also saves a little battery. Your iPhone’s Reduce Motion setting is always respected.</div>
  <span class="lbl">Exam date</span><input type="date" id="exd" value="${esc(S.get('exam',''))}">
  <span class="lbl">AI helper (your own Worker)</span><input id="wk" placeholder="https://your-worker.workers.dev" value="${esc(S.get('worker',''))}" autocapitalize="off" spellcheck="false">
@@ -1167,14 +1228,15 @@ function settingsSheet(){const p=S.get('lookPair',{on:false,day:'cream',night:'s
  <button class="btn alt" data-a="ccDays" style="width:100%">Earlier days</button>
  <input id="rc" placeholder="New phone? Paste your restore code" autocapitalize="off" spellcheck="false"><button class="btn alt" data-a="ccLoadCode" style="width:100%">Load with this code</button>${(()=>{let t=0;try{t=+(localStorage.getItem('ccundoAt')||0)}catch(e){}return t?`<div class="help">A safety copy from before your last restore is kept. <button class="btn alt sm" data-a="ccUndo">Undo the last restore</button></div>`:''})()}
  <div class="help">Your restore code (keep it private):</div><div class="code">${dev}</div>
- <span class="lbl">About</span><div class="help">Culture Club ${APP_VERSION} · works offline</div><button class="btn alt" data-a="update">Check for update</button>
+ <span class="lbl">About</span><div class="help">Culture Club ${APP_VERSION}. <span id="offline1">${SOFF.line()}</span></div><button class="btn alt" data-a="update">Check for update</button>
  </div></div>`}
 
 function planList(p,from){let h='';for(let w=from;w<nWeeks();w++){const ids=p[w]||[];if(w>=learnWeeks()&&!ids.length){h+=`<p><b>${weekRange(w)}</b> · ${weekLabel(w)}</p>`;continue}h+=`<p><b>${weekRange(w)}</b> · <span class="muted">${weekLabel(w)}</span><br>${ids.map(id=>esc(T(id).title.split(':')[0])+(done[id]?' ✓':'')).join(' · ')||'—'}</p>`}return h}
 function topicTools(t){return `<h4>Study status</h4><label class="tk"><input type="checkbox" data-a="done" data-v="${t.id}" ${done[t.id]?'checked':''}><span>Mark this topic done</span></label><h4>AI helper</h4><div class="row"><button class="btn alt" data-a="aiExplain" data-v="${t.id}">Explain simply</button><button class="btn alt" data-a="aiQs" data-v="${t.id}">Make 5 questions</button></div><textarea id="myans" rows="3" placeholder="Write your answer to check, e.g. what is the key difference between two organisms?" style="width:100%"></textarea><button class="btn" data-a="aiCheckAns" data-v="${t.id}">Check my answer</button><div class="aiout" id="aiout" ${aiText?'':'hidden'}>${esc(aiText)}</div>`}
 const topicText=t=>(t.title+'. '+t.summary.join(' ')+' '+t.cards.map(c=>c.name+': '+c.look+' '+(c.clue||'')).join(' ')).slice(0,2400);
 async function ai(task,prompt){const u=(S.get('worker','')||'').trim().replace(/\/$/,'');if(!u)return 'Add your Worker link in Settings (the gear, top right) first. Until then the app works fully without AI.';
- try{const r=await fetch(u+'/ai/'+dev,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({task,prefer:S.get('prefer','gemini'),prompt})});const j=await r.json();return j.text?(j.text+(j.ai?'\n\n(written by '+j.ai+')':'')):(j.error||'No answer. Try again later.')}catch(e){return 'Could not reach your Worker. Check the link and your internet.'}}
+ if(navigator.onLine===false)return 'You are offline. The AI helper needs internet. Your slides, notes, cards and exams all still work.';
+ try{const r=await fetch(u+'/ai/'+dev,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({task,prefer:S.get('prefer','gemini'),prompt})});const j=await r.json();return j.text?(j.text+(j.ai?'\n\n(written by '+j.ai+')':'')):(j.error||'No answer. Try again later.')}catch(e){return e.name==='NetError'?'No internet is getting through right now. Try again in a moment. Everything else in the app still works.':'Your Worker did not answer properly. Try again in a moment.'}}
 async function runAI(task,prompt){if(aiBusy)return;aiBusy=true;aiText='Thinking…';const o=$('#aiout');if(o){o.hidden=false;o.textContent=aiText}aiText=await ai(task,prompt);aiBusy=false;const o2=$('#aiout');if(o2){o2.hidden=false;o2.textContent=aiText}}
 Object.assign(A,{
  done(v,el){if(el.checked){done[v]=1;toast('Topic done','success')}else delete done[v];S.set('done',done);rerender()},
@@ -1200,7 +1262,7 @@ Object.assign(A,{
  lookPairT(v){const p=S.get('lookPair',{on:false,day:'cream',night:'sunset'});p.on=v==='1';S.set('lookPair',p);render(1)},
  lookDay(v){const p=S.get('lookPair',{on:true,day:'cream',night:'sunset'});p.day=v;S.set('lookPair',p);render(1)},
  lookNight(v){const p=S.get('lookPair',{on:true,day:'cream',night:'sunset'});p.night=v;S.set('lookPair',p);render(1)},
- motion(v){S.set('motion',v);render(1)},
+ motion(v){S.set('motion',v);render(1)},bar(v){S.set('bar',v);render(1)},
  design(v){S.set('design',v);MO.wash(()=>render(1))},
  openTopicH(v,el,e){if(e)e.preventDefault();openTopic=v;A.tab('study')},
  studyGo(v){studyCo=v;openTopic=null;A.tab('study')},
@@ -1210,10 +1272,22 @@ Object.assign(A,{
   toast('Daily coach notes are not switched on yet. They come in a later update, after your Worker is set up.')}
 });
 document.addEventListener('change',e=>{const el=e.target;if(el.id==='exq'&&el.value){S.set('exam',el.value);plan=null;proposal=null;toast('Exam date saved','success');render(1);return}if(el.id==='bkf'&&el.files[0]){const fr=new FileReader();fr.onload=async()=>{let o;try{o=JSON.parse(fr.result);if(o.app!=='culture-club')throw 0}catch(x){toast('That is not a Culture Club backup file','error');return}if(!(await ask('Load this backup?','This replaces what is on this phone with the backup file.','Load')))return;applyBk(o.data);toast('Restored','success');setTimeout(()=>location.reload(),900)};fr.readAsText(el.files[0]);return}if(el.id==='exd'){S.set('exam',el.value);plan=null;proposal=null;render()}if(el.id==='wk'){S.set('worker',el.value.trim())}if(el.id==='pf'){S.set('prefer',el.value)}});
+const LIVE={t:0,
+ save(){clearTimeout(LIVE.t);LIVE.t=0;try{if(!qz&&!aq&&!fc&&!pc&&!tm.running&&tm.left===tm.focus*60){localStorage.removeItem('cclive');return}
+  const ks=L=>(L||[]).map(c=>c.k);localStorage.setItem('cclive',JSON.stringify({v:1,at:Date.now(),qz,aq,pc,fc:fc&&{q:ks(fc.queue),h:ks(fc.hist),total:fc.total,deck:fc.deck,flip:fc.flip},tm:Object.assign({},tm,{iv:null})}))}catch(e){}},
+ soon(){if(!LIVE.t)LIVE.t=setTimeout(LIVE.save,800)},
+ load(){let o;try{o=JSON.parse(localStorage.getItem('cclive')||'null')}catch(e){}if(!o||o.v!==1||Date.now()-o.at>14*864e5)return;
+  try{if(o.qz&&o.qz.list&&o.qz.list.length)qz=o.qz;if(o.aq&&o.aq.list&&o.aq.list.length)aq=o.aq;if(o.pc&&(o.pc.queue||[]).every(x=>atFind(x)))pc=o.pc;
+   if(o.fc&&o.fc.q){const m=new Map(deckFor('all').map(c=>[c.k,c])),g=L=>(L||[]).map(k=>m.get(k)).filter(Boolean);fc={queue:g(o.fc.q),hist:g(o.fc.h),total:o.fc.total,deck:o.fc.deck,flip:!!o.fc.flip}}}catch(e){qz=aq=pc=fc=null}
+  if(o.tm){tm=Object.assign(tm,o.tm,{iv:null});if(tm.running){if(tm.end>Date.now()){tm.left=Math.round((tm.end-Date.now())/1000);tm.iv=setInterval(tick,500)}
+   else{tm.running=false;const f=tm.mode==='focus';if(f){log.push({d:new Date(tm.end).toDateString(),m:tm.focus});S.set('log',log);setTimeout(()=>toast(`Your focus round finished while you were away. ${tm.focus} minutes added.`,'success'),1500)}tm.mode=f?'break':'focus';tm.left=(f?tm.brk:tm.focus)*60}}}}};
+LIVE.load();
+{const r0=render;render=function(k){r0(k);LIVE.soon()}}
+addEventListener('pagehide',LIVE.save);document.addEventListener('visibilitychange',()=>{if(document.hidden)LIVE.save()});
 render();
-addEventListener('glass:ready',nav);
+addEventListener('glass:ready',nav);document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('bg',document.hidden));
 </script>
-<script>MO.setup({off:()=>S.get('motion','on')==='off'})</script>
+<script>MO.setup({off:()=>S.get('motion','on')==='off',bar:()=>S.get('bar','auto'),key:'ccbar',redraw:()=>nav()})</script>
 <script src="glass/dist/glass.js" defer></script>
 <script>
 /* Offline and updates. The app opens from the saved copy; a new version is fetched in the background.
