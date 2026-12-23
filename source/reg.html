@@ -1,0 +1,19 @@
+<script>
+/* Offline and updates. The app opens from the saved copy; a new version is fetched in the background.
+   It switches over by itself only if you have not touched anything yet (or after 30 minutes away), so nothing
+   you are typing is ever lost. Otherwise the new version is there the next time you open the app. */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){(()=>{
+ const sw=navigator.serviceWorker,had=!!sw.controller;let due=false,done=false,touched=false,away=0,force=false;
+ const go=()=>{if(due&&!done){done=true;location.reload()}};
+ ['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{touched=true},{capture:true,passive:true}));
+ sw.addEventListener('controllerchange',()=>{if(!had)return;due=true;if(force||!touched)setTimeout(()=>{if(force||!touched)go()},300)});
+ const reg=sw.register('sw.js').catch(()=>null);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){away=Date.now();return}
+  const a=document.activeElement,typing=a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);if(due&&away&&Date.now()-away>18e5&&!typing){go();return}
+  reg.then(r=>r&&r.update()).catch(()=>{})});
+ /* the "Check for update" button: 'new' (reloads by itself), 'latest', or 'offline' */
+ window.checkUpdate=async()=>{if(due){go();return'new'}try{const r=await sw.getRegistration();if(!r)return'offline';
+  await Promise.race([r.update(),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),10000))]);
+  if(r.installing||r.waiting||due){force=true;if(due)go();return'new'}return'latest'}catch(e){return'offline'}};
+})()}
+</script>

@@ -558,7 +558,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='9.5'; // keep in step with V in sw.js
+const APP_VERSION='9.6'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -1362,8 +1362,9 @@ function settingsSheet(){const p=S.get('lookPair',{on:false,day:'cream',night:'s
  <span class="lbl">Animations</span>${segc('motion',S.get('motion','on'),[['on','On'],['off','Off']])}<div class="help">Off also saves a little battery. Your iPhone’s Reduce Motion setting is always respected.</div>
  <span class="lbl">Exam date</span><input type="date" id="exd" value="${esc(S.get('exam',''))}">
  <span class="lbl">AI helper (your own Worker)</span><input id="wk" placeholder="https://your-worker.workers.dev" value="${esc(S.get('worker',''))}" autocapitalize="off" spellcheck="false">
- <div class="row"><select id="pf" style="flex:1;margin:0"><option value="gemini"${S.get('prefer','gemini')==='gemini'?' selected':''}>Gemini first</option><option value="groq"${S.get('prefer','gemini')==='groq'?' selected':''}>Groq first</option><option value="openrouter"${S.get('prefer','gemini')==='openrouter'?' selected':''}>OpenRouter first</option></select><button class="btn sm alt" data-a="aiCheck">Check</button></div>
+ <div class="row"><select id="pf" style="flex:1;margin:0"><option value="gemini"${S.get('prefer','gemini')==='gemini'?' selected':''}>Gemini first</option><option value="groq"${S.get('prefer','gemini')==='groq'?' selected':''}>Groq first</option><option value="openrouter"${S.get('prefer','gemini')==='openrouter'?' selected':''}>OpenRouter first</option></select><button class="btn sm alt" data-a="aiCheck">Check my AIs</button></div>
  <div class="help" id="aichk">Keys live only in your Worker. This app never holds a key.</div>
+ <span class="lbl">Help and repair</span><div class="help">What to do if the AI, cloud save or a new phone needs attention. It also has the newest Worker code, ready to copy.</div><a class="btn alt" href="worker/" style="display:inline-block;text-decoration:none">Open the help page</a>
  <button class="btn alt" data-a="coachOn">Daily coach note</button>
  <span class="lbl">Backup file</span><div class="help">${bk?'Last file backup: '+new Date(bk).toLocaleString('en-GB'):'No backup file yet.'}</div>
  <div class="row"><button class="btn" data-a="exportBk">Save backup file</button><button class="btn alt" data-a="importBk">Load backup file</button></div><input type="file" id="bkf" accept=".json,application/json" hidden>
@@ -1390,7 +1391,13 @@ Object.assign(A,{
  aiExplain(v){const t=T(v);runAI('explain','You are a friendly tutor for a medical laboratory licensing exam. Explain this topic simply in 8 short bullet points, then give 3 memory tricks. Use only this material:\n'+topicText(t))},
  aiQs(v){const t=T(v);runAI('quiz','Write 5 multiple-choice questions (4 options, mark the correct one and give a one-line reason) for a medical laboratory licensing exam, based only on this material:\n'+topicText(t))},
  aiCheckAns(v){const t=T(v),a=($('#myans').value||'').trim();if(!a){toast('Write your answer first.');return}runAI('check','Mark this student answer against the material. Say what is right, what is missing or wrong, and give a score out of 10. Material:\n'+topicText(t)+'\n\nStudent answer:\n'+a.slice(0,1200))},
- async aiCheck(){const u=($('#wk').value||'').trim();S.set('worker',u);S.set('prefer',$('#pf').value);const c=$('#aichk');if(!u){c.textContent='Paste your Worker link first.';return}c.textContent='Checking…';try{const r=await fetch(u.replace(/\/$/,'')+'/ai/'+dev);const j=await r.json();c.textContent=j.ready?'Ready: '+(j.ai||[]).join(', '):'Worker answered but no AI is ready.'}catch(e){c.textContent='Worker not reachable.'}},
+ async aiCheck(){const u=($('#wk').value||'').trim().replace(/\/$/,'');S.set('worker',u);S.set('prefer',$('#pf').value);const say=t=>{const c=$('#aichk');if(c)c.textContent=t};if(!u){say('Paste your Worker link first.');return}say('Checking…');
+  // really asks each AI one tiny question, so a tick means it answered just now
+  const N={gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter',cloudflare:'Cloudflare'};let j;try{j=await(await fetch(u+'/ai/'+dev)).json()}catch(e){say('Worker not reachable. Check you are online and the link is right.');return}
+  const L=(j.ai||[]).filter(p=>N[p]);if(!L.length){say('Your Worker answered but has no AI key yet. The help page below shows how to add one.');return}
+  const R=[];for(const p of L){say(R.concat('Asking '+N[p]+'…').join(' · '));let a={},st=0;try{const r=await fetch(u+'/ai/'+dev,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prefer:p,only:true,prompt:'Reply with the one word OK.'})});st=r.status;a=await r.json()}catch(e){}
+   const w=(a.why||[]).join(' ');R.push(N[p]+(a.ai===p?' works ✓':st===429?': today’s limit is used up':/\b429\b/.test(w)?': free limit used up for now, it comes back by itself':/\b40[13]\b|api key/i.test(w)?': key refused, make a new one':': not answering'))}
+  say(R.join(' · ')+(j.v>=3?'':'. Your Worker has older code that asks for retired AI models. The help page below shows how to update it.'))},
  exportBk(){const o={app:'culture-club',at:Date.now(),data:snap()};const f=new File([JSON.stringify(o)],'culture-club-backup-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Culture Club backup'}).catch(()=>{})}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}S.set('bkAt',Date.now());rerender()},
  importBk(){$('#bkf').click()},

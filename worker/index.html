@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Culture Club: help and repair</title><link rel="icon" href="../icons/icon-180.png"><style>
+:root{color-scheme:light dark;--bg:#e6ede1;--card:#f5f7f3;--ink:#1d2721;--mut:#5d6b61;--acc:#2f6b45;--line:#cfdacb}
+@media(prefers-color-scheme:dark){:root{--bg:#101512;--card:#1a211c;--ink:#eef3ee;--mut:#9fb0a4;--acc:#9ed3ae;--line:#2c3830}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0 auto;max-width:640px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(60px + env(safe-area-inset-bottom));font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow-wrap:break-word}
+a{color:var(--acc)}.back{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600}
+h1{font-size:28px;line-height:1.15;margin:8px 0 6px}p{margin:0 0 12px}.sub{color:var(--mut)}
+details{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:12px 0}
+summary{list-style:none;cursor:pointer;padding:16px 44px 16px 18px;font-weight:650;position:relative;min-height:56px}summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:18px;top:12px;font-size:24px;font-weight:400;color:var(--mut)}details[open] summary::after{content:"\2212"}
+.in{padding:0 18px 16px}ol,ul{margin:0 0 12px;padding-left:22px}li{margin:0 0 8px}
+button{font:600 17px -apple-system,system-ui,sans-serif;width:100%;min-height:52px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);cursor:pointer;margin:2px 0 8px}
+.msg{color:var(--mut);font-size:15px;min-height:22px}code{font:15px ui-monospace,Menlo,monospace;background:var(--bg);padding:2px 6px;border-radius:6px}
+textarea{width:100%;height:150px;font:16px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.warn{border-left:4px solid var(--acc);padding:2px 0 2px 12px;margin:0 0 12px}
+</style></head><body>
+<a class="back" href="../">‹ Back to Culture Club</a>
+<h1>Help and repair</h1>
+<p class="sub">Culture Club runs on its own. It is made of three free things: the app on GitHub, your Worker on Cloudflare, and your free AI keys. Nothing changes unless you change it.</p>
+
+<details open><summary>Update the Worker code</summary><div class="in">
+<p>Do this when the app says your Worker has older code. Your keys, saved data and settings in Cloudflare stay as they are.</p>
+<button id="cp">Copy the Worker code</button><div class="msg" id="m" role="status">Loading the code…</div>
+<textarea id="t" readonly hidden aria-label="Worker code"></textarea>
+<ol><li>Tap <b>Copy the Worker code</b> above.</li><li>Open <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">dash.cloudflare.com</a> and sign in.</li><li>Tap <b>Workers &amp; Pages</b>, then the Worker for <b>Culture Club</b>. Each app has its own, so check the name.</li><li>Tap <b>Edit code</b>.</li><li>Tap inside the code, choose <b>Select All</b>, delete it, then <b>Paste</b>.</li><li>Tap <b>Deploy</b>.</li><li>In Culture Club: Settings (the gear), then <b>Check my AIs</b>. Each AI should say it works.</li></ol></div></details>
+
+<details><summary>The AI stopped answering</summary><div class="in"><p>In the app: Settings (the gear), then <b>Check my AIs</b>. It asks each AI a tiny question and tells you which one is the problem.</p>
+<ul><li><b>Free limit used up</b>: wait. It comes back by itself, usually the next day. The other AIs answer meanwhile.</li><li><b>Not answering</b>: try again later. The Worker looks for a new free model by itself when an old one is retired.</li><li><b>Key refused</b>: make a new key and put it in Cloudflare.</li></ul>
+<p><b>To put in a new key:</b></p><ul><li><b>Gemini</b>: make a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>. Its name in Cloudflare is <code>GEMINI_KEY</code>.</li><li><b>Groq</b>: make a key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a>. Its name in Cloudflare is <code>GROQ_KEY</code>.</li><li><b>OpenRouter</b>: make a key at <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai</a>. Its name in Cloudflare is <code>OPENROUTER_KEY</code>.</li></ul><p>In Cloudflare open your Culture Club Worker, then <b>Settings</b>, then <b>Variables and Secrets</b>. Add it as type <b>Secret</b> with the exact name above, then <b>Deploy</b>. Never put a key in the app, in GitHub or in a chat.</p><p>One working AI is enough. Your slides, cards, maps, exams and notes work without any AI.</p></div></details>
+
+<details><summary>Cloud save says it is waiting</summary><div class="in"><p>Your data is safe on the phone, and the app tries again by itself. The usual reasons are no internet, or Cloudflare’s free daily limit, which starts again every day.</p><p>If it still says so after two days, save a backup file from Settings, then check that you can still sign in to Cloudflare.</p></div></details>
+
+<details><summary>New phone, or the app is gone</summary><div class="in"><ol><li>Open <a href="https://5v4s5ys2hh-crypto.github.io/culture-club/">5v4s5ys2hh-crypto.github.io/culture-club/</a> in Safari.</li><li>Tap <b>Share</b>, then <b>Add to Home Screen</b>, and open it from the new icon.</li><li>Open Settings (the gear). Paste your Worker link in the box under <b>AI helper</b>.</li><li>Paste your restore code in the box that says <b>New phone?</b>, then tap <b>Load with this code</b>.</li><li>Check what it shows you, then choose merge or load.</li></ol><p>You need two things for this: your Worker link and your restore code. Keep both in Notes. A backup file works too, with <b>Load backup file</b> in Settings.</p><p class="warn">Deleting the app icon can delete the data on that phone. Make sure cloud save is up to date, or save a backup file, before you ever delete it.</p></div></details>
+
+<details><summary>The app will not open or looks broken</summary><div class="in"><ol><li>Connect to the internet, close the app fully, and open it again. Do that twice.</li><li>Restart the phone.</li><li>Open <a href="https://5v4s5ys2hh-crypto.github.io/culture-club/">the link</a> in Safari. If it works there, your icon is the problem: save a backup if you can, then follow “New phone”.</li></ol><p>Do not delete the icon first.</p></div></details>
+
+<details><summary>Keep these alive</summary><div class="in"><ul><li><b>GitHub</b>: the project <a href="https://github.com/5v4s5ys2hh-crypto/culture-club" target="_blank" rel="noopener">culture-club</a> must stay public, with the same name. Making it private, renaming it or deleting it turns the app off for new phones.</li><li><b>Cloudflare</b>: keep the account and its free plan. Deleting the Worker or its KV storage deletes your cloud copies.</li><li><b>Your phone number and email</b> on both accounts, so you can always sign in.</li><li>Save a backup file every month or so with <b>Save backup file</b> in Settings, and keep it in iCloud Drive.</li></ul><p>You do not need to pay for anything, and you do not need Claude.</p></div></details>
+
+<details><summary>If you want to change the app later</summary><div class="in"><p>Any developer, or any AI that can edit code, can carry on from here. Give them this link: <a href="https://github.com/5v4s5ys2hh-crypto/culture-club" target="_blank" rel="noopener">github.com/5v4s5ys2hh-crypto/culture-club</a>. The README there explains how it is built.</p><p>Before any change, save a backup file. Old versions are all kept in GitHub under <b>Commits</b>, so a bad change can be undone.</p></div></details>
+<script>
+(function(){var code='',m=document.getElementById('m'),t=document.getElementById('t'),b=document.getElementById('cp');
+function show(s){m.textContent=s}
+function get(){return fetch('culture-club.js',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(x){code=x;t.value=x;show('Ready to copy. Version '+((x.match(/AI_V=(\d+)/)||[])[1]||'?')+', '+x.split('\n').length+' lines.')}).catch(function(){show('Could not load the code. Connect to the internet and open this page again.')})}
+function byHand(){t.hidden=false;t.focus();t.setSelectionRange(0,code.length);var ok=false;try{ok=document.execCommand('copy')}catch(e){}show(ok?'Copied ✓ Now open Cloudflare.':'Press and hold in the box, then Select All and Copy.')}
+b.onclick=function(){if(!code){show('Loading the code…');get();return}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(function(){show('Copied ✓ Now open Cloudflare.')},byHand);else byHand()};get()})();
+</script></body></html>
