@@ -19,6 +19,9 @@ Help for the owner (update the Worker, new phone, AI problems): https://5v4s5ys2
 
 Careful: flashcard progress is saved by position (`f:topic:number`), so never reorder or delete cards. Edit in place or add at the end.
 
+The exam-style practice questions in Practice, Skills are in `xq` in `pack.json`. They were written for that section and must stay apart
+from the slides' questions (`topics[].mcqs`, the mock exam) and from the owner's Q bank (`qb-…` topics). Their saved keys are `xq:number`, so only add at the end.
+
 ## Files
 - `source/`: the source, see above. `sw_core.js` and `reg.html` are the offline part.
 - `slides/`, `picbank/`, `atlas/`: pictures. `fonts/`, `glass/`, `icons/`: design.
