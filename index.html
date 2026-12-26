@@ -418,6 +418,11 @@ label input,label textarea,label select{margin-top:6px}
 .xsli{display:block;width:100%;height:auto;margin:10px 0 0;border-radius:12px;background:#fff}
 .xsl0{margin:10px 0 0;font-size:14px;opacity:.75}
 .bigs .card{display:flex;align-items:center;gap:16px;width:100%;min-height:104px;padding:18px;text-align:left;color:var(--tink)}.bigs svg{flex:none;width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.bigs span{flex:1;min-width:0}.bigs b{display:block;font:400 28px/1.05 var(--serif)}.bigs small{display:block;margin-top:6px;font-size:15px;line-height:1.3;color:var(--tmuted)}.bigs i{font:400 26px/1 var(--sans)}
+/* my plan */
+.pl-s{padding:14px 0;border-top:1px solid var(--line)}.pl-s:first-child{border-top:0}.pl-t{display:flex;align-items:center;gap:12px}.pl-m{flex:1;min-width:0}.pl-m b{display:block;font-weight:650;font-size:17px}.pl-m b small{font-weight:400;font-size:14px;color:var(--muted)}.pl-m span{display:block;margin-top:2px;font-size:15px;line-height:1.35;color:var(--muted)}
+.pl-c{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 -6px 0 -8px;padding:0;border:0;background:none;color:var(--card,#fff);font:700 15px/1 var(--sans);position:relative}.pl-c::before{content:"";position:absolute;inset:8px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 32%,transparent);z-index:0}.pl-s.ok .pl-c{color:var(--bg,#fff)}.pl-s.ok .pl-c::before{background:var(--ink);border-color:var(--ink);z-index:-1}.pl-s .pl-c{isolation:isolate}
+.pl-s.ok .pl-m b{color:var(--muted)}.pl-s .btn.sm,.pl-k .btn.sm,.pl-t .btn.sm{flex:none;width:auto;margin:0}.pl-s .pl-k{margin-left:44px}.pl-w b,.pl-w small{display:block}.pl-w small{font-weight:400;font-size:14px;color:var(--muted);margin-top:2px}.pl-w{text-align:left;flex:1;min-width:0}
+.plb{display:block;margin-bottom:2px}
 /* trigger words */
 .tw-r{border-top:1px solid var(--line);padding:3px 0}.tw-r:first-child{border-top:0}.tw-t{display:flex;align-items:center;gap:10px}
 .tw-m{flex:1;min-width:0;min-height:56px;padding:10px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;overflow-wrap:anywhere}
@@ -601,7 +606,7 @@ set(k,v){mem[k]=v;try{localStorage.setItem('cc_'+k,JSON.stringify(v))}catch(e){}
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const APP_VERSION='10.3'; // keep in step with V in sw.js
+const APP_VERSION='10.4'; // keep in step with V in sw.js
 const IC={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
  study:'<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19M9 8h6"/>',
  practice:'<rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/><path d="M7.5 12.5l2 2 3.5-4"/>',
@@ -947,7 +952,7 @@ function deckFor(v){const out=[];const add=(t,f,i)=>out.push({q:f.q,a:f.a,t:t.id
 let srs=S.get('srs',{});
 const dayN=d=>Math.round((sod(d||new Date())-Date.UTC(2026,0,1)-new Date().getTimezoneOffset()*6e4)/864e5);
 const sGet=k=>{const v=srs[k];if(!v)return null;const p=String(v).split('.').map(Number);return{d:p[0],i:p[1],l:p[2],h:p[3]||0}};
-function sNext(k,v){const n=dayN(),o=sGet(k),ex=examDate(),left=ex?dayN(ex)-n:0;let i;
+function sNext(k,v){const n=dayN(),o=sGet(k),ex=endDate(),left=ex?dayN(ex)-n:0;let i;
  if(v==='hard')i=1;else if(o&&o.l===n)i=o.i;else if(v==='med')i=o?Math.max(2,Math.round(o.i*1.5)):2;else i=o?Math.max(4,Math.round(o.i*2.5)):4;
  i=Math.min(i,60);if(left>1)i=Math.min(i,Math.max(1,Math.floor(left/2)));return i}
 function sRate(k,v){const n=dayN(),o=sGet(k),i=sNext(k,v);if(!o&&k[0]==='f'){const c=S.get('srsD',{});S.set('srsD',{d:n,c:(c.d===n?c.c:0)+1})}srs[k]=[n+i,i,n,(o?o.h:0)+(v==='hard'?1:0)].join('.');S.set('srs',srs)}
@@ -1111,15 +1116,15 @@ function viewPractice(){const s=sub.practice;const busy=(s==='cards'&&fc)||(s===
 function viewLibrary(){const s=sub.library;const busy=(s==='atlas'&&aq)||(s==='dx'&&dxMode==='case'&&cs)||(s==='tools'&&tool==='flow'&&flow);
  if(s==='dx'&&dxOpen)return viewDx();
  return (busy?'':hero('Library',{atlas:'Atlas',dx:'Diagnose',calc:'Calculations',tools:'Tools',saved:'Saved & notes'}[s],{atlas:'Real pictures by organism',dx:'Symptoms, tests and results for each disease',calc:'Every formula and unit change, with a calculator',tools:'Media, compare tables, flowcharts, memory aids',saved:'Everything you starred or wrote'}[s])+segc('subL',s,[['atlas','Atlas'],['dx','Diagnose'],['calc','Calc'],['tools','Tools'],['saved','Saved']]))+({atlas:viewAtlas,dx:viewDx,calc:viewCalc,tools:viewTools,saved:viewSaved}[s])()}
-const VIEWS={home:()=>viewHome(),study:()=>viewStudy(),practice:viewPractice,library:viewLibrary,focus:()=>viewFocus()};
-function render(keep){applyTheme();nav();const a=$('#app');a.innerHTML=VIEWS[tab]();a.dataset.anim=keep?'0':'1';watchSlides();const cr=$('#cvr');if(cr)cr.innerHTML=convRes();if(sheetOpen==='settings'){const d=document.querySelector('#sheet .sheet>div'),y=d?d.scrollTop:0;MO.still(()=>{$('#sheet').innerHTML=settingsSheet()});const d2=document.querySelector('#sheet .sheet>div');if(d2)d2.scrollTop=y}}
+const VIEWS={home:()=>plv?viewPlan():viewHome(),study:()=>viewStudy(),practice:viewPractice,library:viewLibrary,focus:()=>viewFocus()};
+function render(keep){applyTheme();nav();const a=$('#app');a.innerHTML=(plFrom&&tab!=='home'?'<button class="back plb" data-a="plHome">‹ My plan</button>':'')+VIEWS[tab]();a.dataset.anim=keep?'0':'1';watchSlides();const cr=$('#cvr');if(cr)cr.innerHTML=convRes();if(sheetOpen==='settings'){const d=document.querySelector('#sheet .sheet>div'),y=d?d.scrollTop:0;MO.still(()=>{$('#sheet').innerHTML=settingsSheet()});const d2=document.querySelector('#sheet .sheet>div');if(d2)d2.scrollTop=y}}
 const rerender=(anchor)=>{const y=window.scrollY,w0=document.querySelector('.mmwrap'),sl=w0?w0.scrollLeft:0,st=w0?w0.scrollTop:0;
  const a0=anchor&&document.querySelector(anchor),r0=a0&&a0.getBoundingClientRect();
  render(1);window.scrollTo(0,y);const w1=document.querySelector('.mmwrap');if(w1){w1.scrollLeft=sl;w1.scrollTop=st}
  const a1=anchor&&document.querySelector(anchor);if(r0&&a1){const r1=a1.getBoundingClientRect();if(w1)w1.scrollLeft+=r1.left-r0.left;if(w1&&w1.classList.contains('sp'))w1.scrollTop+=a1.getBoundingClientRect().top-r0.top;else window.scrollBy(0,r1.top-r0.top)}};
 function curFlowNode(){return flow.node}
 const A={
- tab(v){if(!VIEWS[v])return;if(v===tab&&v==='study'){openTopic=null;slideDoc=null;mapKey=null}if(v===tab&&v==='library'){dxOpen=null}tab=v;S.set('tab',v);window.scrollTo(0,0);render()},
+ tab(v){if(!VIEWS[v])return;if(v==='home'){plv=null;plFrom=0}if(v===tab&&v==='study'){openTopic=null;slideDoc=null;mapKey=null}if(v===tab&&v==='library'){dxOpen=null}tab=v;S.set('tab',v);window.scrollTo(0,0);render()},
  subS(v){sub.study=v;S.set('subS',v);openTopic=null;slideDoc=null;mapKey=null;window.scrollTo(0,0);render()},
  savedF(v){savedF=v;render(1)},
  pcSrc(v){S.set('pcSrc',v);S.set('pcDeck','all');render(1)},
@@ -1131,7 +1136,7 @@ const A={
  pcRate(v){const c=pc.queue.shift();sRate('a:'+c,v);(pc.hist=pc.hist||[]).push(c);swDir='next';if(v==='hard')pc.queue.splice(Math.min(4,pc.queue.length),0,c);pc.flip=false;window.scrollTo(0,0);render(1)},
  pcAgain(){const d=shuffle(picDeck(pc.src,pc.deck).map(a=>a.id));pc={queue:d,total:d.length,flip:false,src:pc.src,deck:pc.deck};render()},
  pcExit(){pc=null;render()},
- openMap(v){mapKey=v;mapQ='';mmShown=new Set();if(!v.startsWith('co:')&&mapFrom&&!A.__go)mapFrom=null;A.__go=0;S.set('mmLast',v);openTopic=null;slideDoc=null;sub.study='maps';S.set('subS','maps');tab='study';S.set('tab','study');window.scrollTo(0,0);render();mmCenter()},
+ openMap(v){plSee('m:'+v);mapKey=v;mapQ='';mmShown=new Set();if(!v.startsWith('co:')&&mapFrom&&!A.__go)mapFrom=null;A.__go=0;S.set('mmLast',v);openTopic=null;slideDoc=null;sub.study='maps';S.set('subS','maps');tab='study';S.set('tab','study');window.scrollTo(0,0);render();mmCenter()},
  mmGo(v){mapY=window.scrollY;mapFrom=mapKey;A.__go=1;A.openMap(v)},
  mapBack(){mapQ='';mmTest=false;mmShown=new Set();if(mapFrom){mapKey=mapFrom;mapFrom=null;const y=mapY;render(1);mmCenter();window.scrollTo(0,y);return}mapKey=null;mmMore=mmEdit=false;window.scrollTo(0,0);render()},
  mlGo(v){const q=qn(mlQ).trim();A.openMap(v);mapQ=q;render(1);mmCenter()},
@@ -1175,7 +1180,7 @@ const A={
  startQuiz(){const on=[...document.querySelectorAll('#qTopics .chip.on')].map(b=>b.dataset.v);const n=+$('#qN').value;let pool=[];D.topics.forEach(t=>{if(on.includes(t.id))t.mcqs.forEach((m,i)=>pool.push({q:m.q,why:m.why,t:t.id,ty:m.ty,opts:m.o,ci:m.a,k:`q:${t.id}:${i}`}))});if(!pool.length){toast('Pick at least one topic.');return}
   pool=shuffle(pool).slice(0,n).map(q=>{const c=q.opts[q.ci],o=shuffle(q.opts);return {...q,opts:o,ci:o.indexOf(c)}});qz={list:pool,i:0,ans:null,score:0,by:{},miss:[],done:false,show:S.get('qShow','now')};const ck=S.get('qClock','off');if(ck!=='off'){qz.left=qz.all=pool.length*+ck}MO.forget('qz');window.scrollTo(0,0);render()},
  pick(v){if(qz.show==='end'){qz.picks=qz.picks||{};qz.picks[qz.i]=+v;render(1);return}if(qz.ans!=null)return;const q=qz.list[qz.i];qz.ans=+v;const ok=+v===q.ci;const b=qz.by[q.t]=qz.by[q.t]||{r:0,t:0};b.t++;qType(q,ok);if(ok){qz.score++;b.r++}else{const m={q:q.q,c:q.opts[q.ci],w:q.why,k:q.k};qz.miss.push(m);wrong.push(m);S.set('wrong',wrong)}qz.fresh=1;render(1)},
- qEnd(){Object.entries(qz.by).forEach(([k,v])=>{const s=qstats[k]=qstats[k]||{right:0,total:0};s.right+=v.r;s.total+=v.t});S.set('qstats',qstats);if(qz.all!=null)qz.used=qz.all-qz.left;const l=S.get('exlog',[]);l.push({d:Date.now(),p:Math.round(qz.score/qz.list.length*100),n:qz.list.length});S.set('exlog',l.slice(-40));qz.done=true;window.scrollTo(0,0);render()},
+ qEnd(){Object.entries(qz.by).forEach(([k,v])=>{const s=qstats[k]=qstats[k]||{right:0,total:0};s.right+=v.r;s.total+=v.t});S.set('qstats',qstats);if(qz.all!=null)qz.used=qz.all-qz.left;const l=S.get('exlog',[]);l.push({d:Date.now(),p:Math.round(qz.score/qz.list.length*100),n:qz.list.length});S.set('exlog',l.slice(-40));plQend();qz.done=true;window.scrollTo(0,0);render()},
  qGrade(){const pk=qz.picks||{};qz.skip=0;qz.list.forEach((q,i)=>{if(pk[i]==null){qz.skip++;qz.miss.push({q:q.q,c:q.opts[q.ci],w:q.why,k:q.k});return}const b=qz.by[q.t]=qz.by[q.t]||{r:0,t:0};b.t++;qType(q,pk[i]===q.ci);if(pk[i]===q.ci){qz.score++;b.r++}else{const m={q:q.q,c:q.opts[q.ci],w:q.why,k:q.k};qz.miss.push(m);wrong.push(m)}});S.set('wrong',wrong);A.qEnd()},
  async qFinish(){const pk=qz.picks||{},un=qz.list.filter((x,i)=>pk[i]==null).length;if(un&&!(await ask('Finish now?',pl(un,'question')+(un===1?' has':' have')+' no answer yet. They count as wrong.','Finish')))return;if(qz&&!qz.done)A.qGrade()},
  qPrev(){if(qz.i)qz.i--;render(1)},qGo(v){qz.i=+v;window.scrollTo(0,0);render(1)},
@@ -1195,10 +1200,10 @@ const A={
  atPick(v){if(aq.ans!=null)return;const q=aq.list[aq.i];aq.ans=+v;aq.fresh=1;setTimeout(()=>{if(aq)aq.fresh=0},60);const ok=+v===q.ci;const s2=atstats[q.org]=atstats[q.org]||{right:0,total:0};s2.total++;if(ok){aq.score++;s2.right++}else aq.miss.push(q);S.set('atstats',atstats);render()},
  atNext(){if(aq.i+1===aq.list.length)aq.done=true;else{aq.i++;aq.ans=null}window.scrollTo(0,0);render()},atExit(){aq=null;render()},
  mcat(v){mediaCat=v;render(1)},tool(v){tool=v;flow=null;render(1)},
- cmpTog(v){if(cmpOpen[v])delete cmpOpen[v];else cmpOpen[v]=1;rerender('#c-'+v)},
+ cmpTog(v){plSee('c:'+v);if(cmpOpen[v])delete cmpOpen[v];else cmpOpen[v]=1;rerender('#c-'+v)},
  cmpTest(v){if(cmpTest[v])delete cmpTest[v];else{cmpTest[v]=1;cmpOpen[v]=1}rerender('#c-'+v)},
  cmpShow(v,el){el.classList.remove('hid');el.classList.add('shown');el.removeAttribute('data-a')},
- flowStart(v){const f=D.flowcharts[+v];flow={title:f.title,root:f.root,node:f.root};flowHist=[];flowPath=[];window.scrollTo(0,0);render()},
+ flowStart(v){const f=D.flowcharts[+v];plSee('f:'+slug(f.title));flow={title:f.title,root:f.root,node:f.root};flowHist=[];flowPath=[];window.scrollTo(0,0);render()},
  flowPick(v){const o=flow.node.options[+v];flowHist.push(flow.node);flowPath.push([flow.node.q,o.label]);flow.node=o.to;render(1)},
  flowTo(v){flow.node=flowHist[+v];flowHist=flowHist.slice(0,+v);flowPath=flowPath.slice(0,+v);render(1)},
  flowBack(){flow.node=flowHist.pop();flowPath.pop();render(1)},flowRestart(){flow.node=flow.root;flowHist=[];flowPath=[];render(1)},flowExit(){flow=null;flowHist=[];flowPath=[];render()},
@@ -1227,7 +1232,7 @@ const A={
   if(ty==='calc'){if(p[1]!=='units')calcOpen[p[1]]=1;sub.library='calc';S.set('subL','calc');A.tab('library');setTimeout(()=>{const el=document.querySelector(`[data-cid="${p[1]}"]`)||$('#cvi');if(el)el.scrollIntoView({block:'center'})},80);return}
   if(['cmp','mn','fl','fact'].includes(ty)){tool={cmp:'compare',mn:'mnem',fl:'flow',fact:'facts'}[ty];if(ty==='cmp'){cmpQ='';cmpOpen={[p[1]]:1}}flow=null;toolCo='All';if(ty==='fl'){const f=D.flowcharts.find(x=>slug(x.title)===p[1]);if(f){flow={title:f.title,root:f.root,node:f.root};flowHist=[];flowPath=[]}}sub.library='tools';S.set('subL','tools');A.tab('library');return}
   if(ty==='n')A.noteOpen(v)},
- openSlides(v){const [d,n]=v.split(':');if(!SLD(d))return;slideDoc=d;slideGo=+n||1;openTopic=null;sub.study='slides';S.set('subS','slides');tab='study';S.set('tab','study');render();setTimeout(()=>{const el=document.getElementById('pg-'+slideGo);if(el&&slideGo>1)el.scrollIntoView();else window.scrollTo(0,0)},60)},
+ openSlides(v){const [d,n]=v.split(':');if(!SLD(d))return;plSee('s:'+d);slideDoc=d;slideGo=+n||1;openTopic=null;sub.study='slides';S.set('subS','slides');tab='study';S.set('tab','study');render();setTimeout(()=>{const el=document.getElementById('pg-'+slideGo);if(el&&slideGo>1)el.scrollIntoView();else window.scrollTo(0,0)},60)},
  slidesBack(){slideDoc=null;window.scrollTo(0,0);render()},
  slideJump(v){const el=document.getElementById('pg-'+v);if(el)el.scrollIntoView({behavior:'smooth'})},
  slideGoBtn(){const d=SLD(slideDoc),n=Math.max(1,Math.min(d.pages,+($('#pgn').value)||1));A.slideJump(n)},
@@ -1333,15 +1338,13 @@ addEventListener('pagehide',()=>CCL.flush());addEventListener('online',()=>CCL.s
 setTimeout(()=>CCL.sched(),3000);
 const sod=d=>{d=new Date(d);d.setHours(0,0,0,0);return d};
 const examDate=()=>{const v=S.get('exam','');return v?sod(v+'T00:00'):null};
-const endDate=()=>examDate()||new Date(2027,2,31);
+const endDate=()=>examDate()||sod(S.get('examG','2027-02-28')+'T00:00');
 const wt=t=>t.cards.length*2+t.flashcards.length+t.mcqs.length;
 function nWeeks(){return Math.max(4,Math.min(16,Math.ceil((endDate()-START)/(7*DAY))))}
 function learnWeeks(){const n=nWeeks();return n>=6?n-2:n}
 function curWeek(){const w=Math.floor((sod(new Date())-START)/(7*DAY));return Math.max(0,Math.min(nWeeks()-1,w))}
 function spread(list,from,to){const out={};for(let w=from;w<to;w++)out[w]=[];const tot=list.reduce((a,t)=>a+wt(t),0),per=tot/Math.max(1,to-from);let w=from,acc=0;
  list.forEach(t=>{if(acc>=per*(w-from+1)-per*0.35&&w<to-1)w++;out[w].push(t.id);acc+=wt(t)});return out}
-function makePlan(){return spread(D.topics,0,learnWeeks())}
-function getPlan(){if(!plan||Object.keys(plan).length!==learnWeeks()){plan=makePlan();S.set('plan',plan)}return plan}
 function weekRange(w){const a=new Date(START.getTime()+w*7*DAY),b=new Date(a.getTime()+6*DAY),f=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});return f(a)+' – '+f(b)}
 function weekLabel(w){const L=learnWeeks(),n=nWeeks();if(w<L)return 'Round 1 · learn it';if(w===L)return 'Round 2 · revise & weak topics';return 'Mock exams'}
 function topicPct(id){const t=T(id);return done[id]?1:0}
@@ -1365,18 +1368,12 @@ function viewHome0(){
  const total=D.topics.length,nd=D.topics.filter(t=>done[t.id]).length,pct=Math.round(nd/total*100),toStart=Math.ceil((START-today)/DAY),L=learnWeeks();
  let h=hero(esc(new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})),`${greet()}, <i>Faisal</i>.`,toStart>0?`Study season starts in ${toStart} days.`:`Week ${cw+1} of ${n} · ${weekLabel(cw)}`);
  const span=Math.max(1,ex?(ex-START)/DAY:1);
- h+=`<div class="bigs"><button class="card tile t2" data-a="adHome"><svg viewBox="0 0 24 24"><path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/></svg><span><b>ADHD study</b><small>Small steps. Just 2 minutes to start.</small></span><i>›</i></button><button class="card tile t4" data-a="xHome"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.500"/><path d="M15.500 15.500L21 21"/></svg><span><b>Question analysis</b><small>What to look for, and what to skip.</small></span><i>›</i></button></div>`;
+ h+=`<div class="bigs">${plCard()}<button class="card tile t2" data-a="adHome"><svg viewBox="0 0 24 24"><path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/></svg><span><b>ADHD study</b><small>Small steps. Just 2 minutes to start.</small></span><i>›</i></button><button class="card tile t4" data-a="xHome"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.500"/><path d="M15.500 15.500L21 21"/></svg><span><b>Question analysis</b><small>What to look for, and what to skip.</small></span><i>›</i></button></div>`;
  if(ex)h+=`<div class="card tile t1 cd"><div class="lbl">${days>0?'Days until your exam':days===0?'Exam day':'Exam date has passed'}</div>${MO.dial('exam',Math.max(0,days)/span,`<b>${MO.num('examn',Math.max(0,days),'i')}</b>`,{ticks:60,size:186,r1:42})}<small>${days>0?Math.floor(days/7)+' weeks and '+(days%7)+' days · ':''}${ex.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</small></div>`;
- else h+=`<div class="card tile t1 cd"><div class="lbl">When is your exam?</div><input type="date" id="exq" aria-label="Exam date"><small>Pick the date and your countdown starts.</small></div>`;
+ else h+=`<div class="card tile t1 cd"><div class="lbl">When is your exam?</div><input type="date" id="exq" aria-label="Exam date"><small>Not confirmed yet? My plan uses 28 February until you pick a date.</small></div>`;
  h+=`<div class="card"><div class="prog">${MO.dial('prog',nd/total,MO.num('progn',pct,'p'),{ticks:48,size:104})}<div><div class="lbl" style="margin:0 0 4px">Progress</div><b>${MO.num('progd',nd,'i')} of ${total} topics done</b><div class="muted">Studied today: ${MO.num('mins',todayMin(),'i')} min</div></div></div></div>`;
  h+=sCard(1)+contCard();
  h+=`<div class="qa"><button class="t3 tw-w" data-a="tgHome"><svg viewBox="0 0 24 24"><path d="M4 4.500h16v11.500h-9l-4.500 4v-4H4z"/><path d="M8 8.500h8M8 12h5"/></svg><span><b>Trigger words</b><br><small>If they say this, it is that</small></span></button><button class="t2" data-a="go" data-v="practice:cards"><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.5h10a2.5 2.5 0 0 1 2.5 2.5v11.5"/></svg><span><b>Flashcards</b><br><small>Quick review</small></span></button><button class="t4" data-a="go" data-v="practice:quiz"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span><b>Mock exam</b><br><small>Test yourself</small></span></button><button class="t3" data-a="go" data-v="study:slides"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></svg><span><b>Slides</b><br><small>Your lectures</small></span></button><button class="t1" data-a="go" data-v="study:maps"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="4.5" cy="5.5" r="2"/><circle cx="19.5" cy="5.5" r="2"/><circle cx="4.5" cy="18.5" r="2"/><circle cx="19.5" cy="18.5" r="2"/><path d="M10 10.5L6 7M14 10.5l4-3.5M10 13.5L6 17M14 13.5l4 3.5"/></svg><span><b>Mind maps</b><br><small>See it all at once</small></span></button><button class="t4" data-a="go" data-v="library:dx"><svg viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></svg><span><b>Diagnose</b><br><small>Symptoms to tests</small></span></button><button class="t2" data-a="go" data-v="library:calc"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h1M12 11h1M15.5 11h0M8.5 14.5h1M12 14.5h1M15.5 14.5v3M8.5 18h1M12 18h1"/></svg><span><b>Calculations</b><br><small>Formulas and units</small></span></button><button class="t3" data-a="go" data-v="library:atlas"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span><b>Atlas</b><br><small>Name that organism</small></span></button><button class="t1" data-a="go" data-v="library:saved"><svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg><span><b>Saved & notes</b><br><small>Everything you kept</small></span></button></div>`;
- h+=`<h3 class="orgh">${toStart>0?'First week':'This week'}</h3><div class="muted" style="margin:2px 4px">${weekRange(Math.min(cw,n-1))}</div><div class="card">`;
- if(cw<L){const ids=p[cw]||[];if(ids.length)h+=`<div style="margin:2px 0 10px">${MO.seg('week'+cw,ids.filter(x=>done[x]).length,ids.length,{label:ids.filter(x=>done[x]).length+' of '+ids.length+' done this week'})}</div>`;h+=ids.length?ids.map(id=>{const t=T(id);return `<label class="tk"><input type="checkbox" data-a="done" data-v="${id}" ${done[id]?'checked':''}><span style="flex:1;${done[id]?'text-decoration:line-through;color:var(--muted)':''}">${esc(t.title)}<br><small class="muted">${esc(t.course)}</small></span><button class="star" data-a="openTopicH" data-v="${id}" aria-label="Open">›</button></label>`}).join(''):'<p class="muted">Nothing planned this week.</p>'}
- else h+=`<p>${weekLabel(cw)}. Use Flashcards for weak topics and Mock exam to practise.</p>`;
- h+=`<div class="row"><button class="btn" data-a="replan">Plan my week</button><button class="btn alt" data-a="planAll">${S.get('showAll',false)?'Hide weeks':'All weeks'}</button></div></div>`;
- if(proposal){h+=`<div class="card cur"><h4>Suggested plan (not saved yet)</h4>${planList(proposal,cw)}<div class="row"><button class="btn" data-a="approve">Approve</button><button class="btn alt" data-a="cancelPlan">Keep my plan</button></div></div>`}
- if(S.get('showAll',false)&&!proposal)h+=`<div class="card"><h4>All weeks</h4>${planList(p,0)}</div>`;
  const wk=weakTopics();
  h+=`<div class="card tile t4"><h4>Weak topics</h4>${wk.length?wk.map(x=>`<p><b>${esc(x.t.title)}</b> · ${x.p}% right</p>`).join(''):'<p>Take a few mock exams and your weakest topics show here.</p>'}</div>`;
  h+=`<h3 class="orgh">By course</h3><div class="card">`+[...new Set(D.topics.map(t=>t.course))].map(co=>{const ts=D.topics.filter(t=>t.course===co),d=ts.filter(t=>done[t.id]).length;return `<div class="tk" data-a="studyGo" data-v="${esc(co)}" style="cursor:pointer"><div style="flex:1"><b style="font-weight:600">${esc(co)}</b><div style="margin:9px 0 2px">${MO.seg('co:'+co,d,ts.length)}</div></div><span class="muted">${MO.num('con:'+co,d,'i')}/${ts.length}</span></div>`}).join('')+`</div>`;
@@ -1480,7 +1477,7 @@ Object.assign(A,{
   if(!('Notification' in window)||!('serviceWorker' in navigator)){toast('Open the app from its Home Screen icon to turn on notifications.');return}
   toast('Daily coach notes are not switched on yet. They come in a later update, after your Worker is set up.')}
 });
-document.addEventListener('change',e=>{const el=e.target;if(el.id==='exq'&&el.value){S.set('exam',el.value);plan=null;proposal=null;toast('Exam date saved','success');render(1);return}if(el.id==='bkf'&&el.files[0]){const fr=new FileReader();fr.onload=async()=>{let o;try{o=JSON.parse(fr.result);if(o.app!=='culture-club')throw 0}catch(x){toast('That is not a Culture Club backup file','error');return}if(!(await ask('Load this backup?','This replaces what is on this phone with the backup file.','Load')))return;applyBk(o.data);toast('Restored','success');setTimeout(()=>location.reload(),900)};fr.readAsText(el.files[0]);return}if(el.id==='exd'){S.set('exam',el.value);plan=null;proposal=null;render()}if(el.id==='wk'){S.set('worker',el.value.trim())}if(el.id==='pf'){S.set('prefer',el.value)}});
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='exq'&&el.value){S.set('exam',el.value);plan=null;proposal=null;toast('Exam date saved','success');render(1);return}if(el.id==='bkf'&&el.files[0]){const fr=new FileReader();fr.onload=async()=>{let o;try{o=JSON.parse(fr.result);if(o.app!=='culture-club')throw 0}catch(x){toast('That is not a Culture Club backup file','error');return}if(!(await ask('Load this backup?','This replaces what is on this phone with the backup file.','Load')))return;applyBk(o.data);toast('Restored','success');setTimeout(()=>location.reload(),900)};fr.readAsText(el.files[0]);return}if(el.id==='plx'&&el.value){if(plSure())S.set('exam',el.value);else S.set('examG',el.value);plOpen.set=1;rerender();return}if(el.id==='exd'){S.set('exam',el.value);plan=null;proposal=null;render()}if(el.id==='wk'){S.set('worker',el.value.trim())}if(el.id==='pf'){S.set('prefer',el.value)}});
 /* ---------- Question analysis: how they ask, and how to answer (Learn, Triggers, Types, Subjects, Saved) ---------- */
 const XT=[
  {id:'case',n:'Patient story',often:'Very common',ask:'A 28-year-old woman with heavy periods is tired. Which anemia does she have?',want:'One diagnosis or one organism that fits ALL the clues.',look:['Age and sex: a boy, a newborn, an older smoker','The time: minutes, 7 days, 2 months','One odd detail: camel milk, camping, cola-coloured urine','The one abnormal test'],skip:'The name of the city, the normal results and polite filler words.',trap:'Two options fit the first clue. Only one fits the last clue.',how:['Read the last line first.','Pick 2 or 3 clues and forget the rest.','Say the diagnosis, then look at the options.']},
@@ -1685,7 +1682,7 @@ const ADQ=[[['tf','Swipe one round of true or false'],['match','Win one match ga
 const adQuests=()=>{const n=dayN();return ADQ.map((L,i)=>L[(n+i)%L.length])};
 const adDay=()=>{const n=dayN(),o=S.get('adday',{});return o.d===n?o:{d:n,q:{}}};
 // finishing any tool: points, today's quests, and a mark on the week
-function adDone(id){const o=adDay(),first=!o.q[id];o.q[id]=(o.q[id]||0)+1;S.set('adday',o);let p=(ADN[id]||[])[5]||(id==='skills'||id==='trig'?8:2),m='';if(first&&adQuests().some(q=>q[0]===id)){p+=10;m='Quest done. '}
+function adDone(id){if(id==='trig')plMark('clue');if(id==='skills')plMark('ana');const o=adDay(),first=!o.q[id];o.q[id]=(o.q[id]||0)+1;S.set('adday',o);let p=(ADN[id]||[])[5]||(id==='skills'||id==='trig'?8:2),m='';if(first&&adQuests().some(q=>q[0]===id)){p+=10;m='Quest done. '}
  const t=S.get('adpts',{p:0,s:0});t.p+=p;S.set('adpts',t);const w=S.get('addays',{}),n=dayN();w[n]=1;Object.keys(w).forEach(k=>{if(+k<n-60)delete w[k]});S.set('addays',w);if(adx)adx.won=p;toast(m+'+'+p+' points','success')}
 const adFacts=id=>{const t=T(id);return t?t.flashcards.map((f,i)=>({q:f.q,a:f.a,k:`f:${id}:${i}`,t:id})):[]};
 const adHook=k=>(S.get('hooks',{})[k]||'');
@@ -1853,6 +1850,148 @@ Object.assign(A,{
 });
 const viewFocus=()=>{const busy=sub.focus==='adhd'&&(adx||adtp);return(busy?'':hero('Focus',sub.focus==='adhd'?'ADHD study':tm.mode==='focus'?'Focus round':'Break time',sub.focus==='adhd'?'Small steps, one thing at a time':`Studied today: ${MO.num('mins2',todayMin(),'i')} min`)+segc('subF',sub.focus,[['timer','Timer'],['adhd','ADHD study']]))+(sub.focus==='adhd'?viewAdhd():viewTimer())};
 
+/* ---------- My plan: what to study today, for every day until the exam ---------- */
+let plv=null,plFrom=0,plOpen={},plTmp=null;
+const PLB=[[['Bacteriology','Mycology'],[],2],[['Virology','Parasitology'],['qb-micro'],1],[['Hematology','Blood bank'],['qb-hema','qb-bb'],1],[['Clinical chemistry','Body fluids','Immunology & Serology'],['qb-cc','qb-bf','qb-imm'],1],[['Histopathology','Lab safety & QC','Patient safety'],['qb-hist','qb-safe'],1]];
+const plMin=()=>+S.get('plMin',60),plRest=()=>+S.get('plRest',5),plBank=()=>plRest()===6?5:6;
+const plNow=()=>new Date(Date.now()-4*36e5),plN=()=>dayN(plNow()); // a study day ends at 4 in the morning, so a late session stays one day
+const plQb=id=>id.startsWith('qb-');
+/* the weeks: subjects in a fixed order, the size follows the number of weeks */
+function makePlan(){const L=learnWeeks(),out={};for(let w=0;w<L;w++)out[w]=[];const inCo=C=>C.flatMap(c=>D.topics.filter(t=>t.course===c).map(t=>t.id));
+ if(L===6){let w=0;PLB.forEach(([C,Q,n])=>{const I=inCo(C),per=Math.ceil(I.length/n);I.forEach((id,i)=>out[w+Math.floor(i/per)].push(id));out[w+n-1].push(...Q);w+=n});return out}
+ const A0=PLB.flatMap(([C,Q])=>[...inCo(C),...Q]);A0.forEach((id,i)=>out[Math.min(L-1,Math.floor(i*L/A0.length))].push(id));return out}
+function getPlan(){const L=learnWeeks(),cw=curWeek();if(!plan||Object.keys(plan).length!==L||S.get('plV',0)!==2){plan=makePlan();S.set('plan',plan);S.set('plV',2);S.set('plW',-1)}
+ // a new week: topics you did not reach move forward and are shared over the weeks that are left
+ if(plNow()>=START&&S.get('plW',-1)!==cw&&cw<L){let late=[];for(let w=0;w<cw;w++){late.push(...plan[w].filter(id=>!done[id]));plan[w]=plan[w].filter(id=>done[id])}
+  if(late.length){let q=late;const Lft=q.length+[...Array(L-cw)].reduce((a,_,i)=>a+plan[cw+i].filter(id=>!done[id]).length,0),cap=Math.ceil(Lft/(L-cw));
+   for(let w=cw;w<L;w++){const dn=plan[w].filter(id=>done[id]);q=q.concat(plan[w].filter(id=>!done[id]));const k=w===L-1?q.length:cap;plan[w]=dn.concat(q.slice(0,k));q=q.slice(k)}}
+  S.set('plan',plan);S.set('plW',cw)}
+ return plan}
+const plWk=()=>curWeek(),plLeft=()=>dayN(endDate())-plN();
+function plKind(){const d=plNow().getDay(),w=plWk(),L=learnWeeks(),n=nWeeks(),lf=plLeft();if(lf<0)return'over';if(lf===0)return'exam';if(plNow()<START)return'learn';if(lf<=2)return'light';if(d===plRest())return'rest';
+ if(w<L)return d===plBank()?'bank':'learn';if(w===n-1&&n>L)return[0,2,4].includes(d)?'mock':'fix';return'review'}
+const plSure=()=>!!examDate();
+/* the topics for one day: what is left of this week, shared over the study days that are left in it */
+function plPick(kind,keep){const p=getPlan(),w=plWk(),L=learnWeeks(),pre=plNow()<START,un=[];for(let i=0;i<=Math.min(w,L-1);i++)un.push(...(p[i]||[]).filter(id=>!done[id]&&!plQb(id)));
+ if(kind==='learn'){let lf=0;for(let d=pre?0:plNow().getDay();d<7;d++)if(d!==plRest()&&d!==plBank())lf++;let P=un,n=Math.min(4,Math.ceil((un.length+keep.length)/Math.max(1,lf)));
+  if(!un.length){P=[];for(let i=w+1;i<L&&P.length<2;i++)P.push(...(p[i]||[]).filter(id=>!done[id]&&!plQb(id)));n=2}return keep.concat(P.slice(0,Math.max(0,n-keep.length)))}
+ if(kind==='review'){const wk=weakTopics().map(x=>x.t.id),hard={};Object.keys(srs).forEach(k=>{if(k[0]==='f'){const o=sGet(k);if(o&&o.h)hard[k.split(':')[1]]=(hard[k.split(':')[1]]||0)+o.h}});
+  const H=Object.keys(hard).filter(id=>T(id)&&!plQb(id)).sort((a,b)=>hard[b]-hard[a]),R=S.get('plRev',{}),all=D.topics.filter(t=>!plQb(t.id)).map(t=>t.id);
+  return[...new Set([...un,...wk,...H,...all])].sort((a,b)=>(R[a]||0)-(R[b]||0)).slice(0,2)}
+ return[]}
+function plToday(){const n=plN(),kind=plKind(),sig=[kind,plMin(),plRest(),dayN(endDate())].join('|');let o=S.get('plD',null);if(o&&o.d===n&&o.sig===sig)return o;const old=o&&o.d===n?o:null;
+ o={d:n,sig,kind,t:plPick(kind,old?old.t.filter(id=>done[id]):[]),k:old?old.k:{},busy:old?old.busy:0};S.set('plD',o);return o}
+const plCo=o=>{const t=T(o.t[0]);if(t)return t.course;const p=getPlan(),id=(p[Math.min(plWk(),learnWeeks()-1)]||[])[0];return id?T(id).course:'Bacteriology'};
+const plWkIds=()=>{const p=getPlan(),w=Math.min(plWk(),learnWeeks()-1);return(p[w]||[]).filter(id=>!plQb(id))};
+function plSteps(o){const m=plMin(),f=m/60,mi=x=>Math.max(3,Math.round(x*f)),k=o.kind,co=plCo(o),c=sToday(),nc=c.due.length+c.fresh.length,X=[],nq=m<45?5:m>75?20:10;
+ const cards={id:'cards',t:'Remember',s:nc?pl(nc,'flashcard')+' for today. Say the answer before you flip.':'No cards left for today.',m:mi(10),a:'fcToday',b:'Start',auto:!nc};
+ const clue={id:'clue',t:'Clues',s:'10 trigger words: '+co,m:5,a:'tgGo',v:'co:'+co,b:'Start'},fix={id:'fix',t:'Fix',s:wrong.length?'Read your last mistakes. Say why the right answer is right.':'No mistakes to fix yet.',m:mi(5),a:'go',v:'practice:wrong',b:'Open',auto:!wrong.length&&!!o.k.test};
+ const test=(s,n,w,x)=>({id:'test',t:'Test',s,m:x||mi(n*1.5),a:'plQuiz',v:w+'|'+n,b:'Start'});
+ if(o.busy)return[Object.assign(cards,{m:5}),clue];
+ if(k==='learn'){X.push(cards);if(o.t.length)X.push({id:'learn',t:'Learn',s:m<45?'Read the summary. Look at the slides only for what is not clear.':m>75?'Read the summary, then the slides. Draw the mind map from memory.':'Read the summary, then look at the slides. End with the mind map.',m:mi(25),L:o.t});X.push(clue,test(`${nq} questions: ${co}`,nq,'day',mi(15)),fix)}
+ else if(k==='bank'){X.push(cards);const q=plBankDeck();X.push({id:'bank',t:'Q bank',s:pl(deckFor(q).length,'recalled question')+': '+T(q).title.replace('Q bank: ',''),m:mi(15),a:'plDeck',v:q,b:'Start'},{id:'ana',t:'Question analysis',s:'10 questions, one step at a time. Find the clue words first.',m:mi(15),a:'xGo',v:'slow|mix:1',b:'Start'},test('Weekly check: 20 questions from this week',20,'week',mi(20)),fix)}
+ else if(k==='review'){X.push(cards,{id:'learn',t:'Read again',s:'Your weakest topics first. Use the mind map and the mnemonics.',m:mi(20),L:o.t},{id:'clue',t:'Clues',s:'The clues you missed, or 10 mixed ones',m:5,a:'tgGo',v:'miss:',b:'Start'},test('20 mixed questions from every subject',20,'all',mi(20)),fix)}
+ else if(k==='mock')X.push({id:'test',t:'Mock exam',s:'100 questions with a clock. Answers at the end, like the real exam.',m:100,a:'plMock',b:'Start'},{id:'fix',t:'Fix',s:'Read every mistake once.',m:15,a:'go',v:'practice:wrong',b:'Open'});
+ else if(k==='fix')X.push(cards,{id:'fix',t:'Fix',s:wrong.length?'Read all your mistakes. Star the ones you still miss.':'No mistakes in your notebook.',m:15,a:'go',v:'practice:wrong',b:'Open',auto:!wrong.length},{id:'clue',t:'Clues',s:'10 clues that were asked before',m:5,a:'tgGo',v:'ask:',b:'Start'},{id:'ana',t:'Question analysis',s:'10 questions, one step at a time',m:15,a:'xGo',v:'slow|mix:1',b:'Start'},{id:'star',t:'Your stars',s:'Everything you saved, once',m:10,a:'go',v:'library:saved',b:'Open'});
+ else if(k==='light')X.push(Object.assign(cards,{m:10}),{id:'clue',t:'Clues',s:'10 clues that were asked before',m:5,a:'tgGo',v:'ask:',b:'Start'},{id:'star',t:'Your stars',s:'Read them once. Nothing new now.',m:10,a:'go',v:'library:saved',b:'Open'});
+ return X}
+const plBankDeck=()=>{const M={'Virology':'qb-micro','Parasitology':'qb-micro','Bacteriology':'qb-micro','Mycology':'qb-micro','Hematology':'qb-hema','Blood bank':'qb-bb','Clinical chemistry':'qb-cc','Body fluids':'qb-bf','Immunology & Serology':'qb-imm','Histopathology':'qb-hist','Lab safety & QC':'qb-safe','Patient safety':'qb-safe'},C=[...new Set(plWkIds().map(id=>M[T(id).course]))],n=C.filter(q=>!done[q]);return n[0]||C[0]||'qb-micro'};
+const plOk=(o,s)=>s.L?s.L.every(id=>o.kind==='review'?o.k['r'+id]:done[id]):!!(o.k[s.id]||s.auto);
+/* one extra a day, so the pictures, tables, calculations and cases are all used. It is optional. */
+function plExtra(o){if(o.busy||!['learn','review'].includes(o.kind))return null;const co=plCo(o),su=(XS.find(s=>s.co.includes(co))||{}).id,E=[];
+ if(picDeck('slides','co:'+co).length)E.push({t:'Pictures',s:'Name what you see: '+co,a:'plPics',v:co});
+ if(D.compare.some(c=>c.course===co))E.push({t:'Compare tables',s:'Things that look alike: '+co,a:'plTool',v:'compare|'+co});
+ if(['Clinical chemistry','Hematology','Lab safety & QC'].includes(co))E.push({t:'Calculations',s:'Do two formulas by hand',a:'go',v:'library:calc'});
+ if(D.flowcharts.some(c=>c.course===co))E.push({t:'Flowcharts',s:'Which test comes next: '+co,a:'plTool',v:'flow|'+co});
+ if(su)E.push({t:'Question analysis',s:'10 questions, one step at a time',a:'xGo',v:'slow|su:'+su});
+ E.push({t:'Diagnose',s:'10 short patient stories',a:'plCases',v:''},{t:'Memory aids',s:'Learn one and star it',a:'plTool',v:'mnem|All'});return E[o.d%E.length]}
+const plNext=o=>plSteps(o).find(s=>!plOk(o,s));
+const PLK={learn:'Study day',bank:'Q bank day',review:'Review day',mock:'Mock exam day',fix:'Fix your mistakes',light:'Light day',rest:'Rest day',exam:'Exam day',over:'Exam date passed'};
+function plCard(){const o=plToday(),L=plSteps(o),d=L.filter(s=>plOk(o,s)).length,n=plNext(o),sub=o.kind==='rest'?'Rest today. You earned it.':!L.length?'Open it to set your exam date.':n?`Next: ${n.t.toLowerCase()}. ${d} of ${L.length} done.`:'Everything for today is done.';
+ return `<button class="card tile t1" data-a="plHome"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15.500" rx="3"/><path d="M8 3v4M16 3v4M8 13l2.800 2.800L16 11"/></svg><span><b>My plan</b><small>${sub}</small></span><i>›</i></button>`}
+function viewPlan(){const n=nWeeks(),w=plWk(),pre=plNow()<START;let h=`<button class="back" data-a="tab" data-v="home">‹ Home</button>`+hero(pre?'Starts 3 January':`Week ${w+1} of ${n}`,'My plan',plSure()?`${Math.max(0,plLeft())} days until your exam`:`About ${Math.max(0,plLeft())} days left. The date is a guess.`)+segc('plTab',plv,[['today','Today'],['weeks','Weeks'],['how','How to'],['list','Checklist']]);
+ return h+({today:plvToday,weeks:plvWeeks,how:plvHow,list:plvList}[plv]||plvToday)()}
+function plvToday(){const o=plToday(),L=plSteps(o),d=L.filter(s=>plOk(o,s)).length,nx=plNext(o),tot=L.reduce((a,s)=>a+s.m,0),x=plExtra(o),pre=plNow()<START;let h='';
+ if(o.kind==='rest')h+=`<div class="card tile t2"><h2 style="margin:0 0 6px">Rest day</h2><p>No new topics. Your brain sorts what you learned while you rest.</p>${sToday().due.length?`<p>If you feel like it: ${pl(sToday().due.length,'card')} to repeat.</p><button class="btn" data-a="plGo" data-v="cards">Repeat them</button>`:''}</div>`;
+ else if(o.kind==='exam')h+=`<div class="card tile t2"><h2 style="margin:0 0 6px">Today is your exam</h2><p>Eat, drink water, and go early. Read the question to its last word, then answer. You prepared for this.</p></div>`;
+ else if(o.kind==='over')h+=`<div class="card tile t4"><h2 style="margin:0 0 6px">The exam date has passed</h2><p>Set a new date below and the plan spreads itself again.</p></div>`;
+ else{h+=`<div class="card tile ${nx?'t1':'t2'}"><div class="lbl">${o.busy?'Busy day':PLK[o.kind]}</div><h2 style="margin:0 0 6px">${nx?nx.t:'Done for today'}</h2><p>${nx?`About ${tot} minutes in all. ${d} of ${L.length} steps done.`:'You did every step. Stop here and rest.'}</p>${MO.seg('pld',d,L.length,{label:d+' of '+L.length+' steps done'})}${nx?`<button class="btn" data-a="plGo" data-v="${nx.id}" style="margin-top:14px">${d?'Next step':'Start'}</button>`:''}</div>`;
+  if(pre)h+=`<p class="help">Your plan starts on 3 January. You can start early: what you finish now makes the first week lighter.</p>`;
+  h+=`<div class="card xlist">${L.map(s=>{const ok=plOk(o,s);return `<div class="pl-s ${ok?'ok':''}"><div class="pl-t">${s.L?`<span class="pl-c" aria-hidden="true">${ok?'✓':''}</span>`:`<button class="pl-c" data-a="plTick" data-v="${s.id}" aria-label="${esc(s.t)}: ${ok?'done':'not done'}" aria-pressed="${ok}">${ok?'✓':''}</button>`}<div class="pl-m"><b>${s.t} <small>${s.m} min</small></b><span>${esc(s.s)}</span></div>${s.L?'':`<button class="btn sm ${ok||s!==nx?'alt':''}" data-a="plGo" data-v="${s.id}">${s.b}</button>`}</div>${s.L?s.L.map(id=>plTopic(id,o)).join(''):''}</div>`}).join('')}</div>`;
+  if(x)h+=`<div class="card"><div class="lbl">Extra, only if you have energy</div><div class="pl-t"><div class="pl-m"><b>${x.t} <small>5 min</small></b><span>${esc(x.s)}</span></div><button class="btn sm alt" data-a="plX">Open</button></div></div>`;
+  h+=`<button class="btn alt" data-a="plBusy">${o.busy?'I have more time. Show the full day':'Busy day? Do only 10 minutes'}</button>`}
+ const g=(examDate()||endDate()),iso=`${g.getFullYear()}-${String(g.getMonth()+1).padStart(2,'0')}-${String(g.getDate()).padStart(2,'0')}`;
+ h+=`<details class="card" ${plOpen.set?'open':''}><summary data-a="plSet">Change my plan ›</summary><h4>Minutes a day</h4>${segc('plMin',String(plMin()),[['30','30'],['60','60'],['90','90']])}${plMin()===30?'<p class="help">30 minutes is short for this many topics. Read the summaries only, and use the slides for what is not clear.</p>':''}<h4>Rest day</h4><div class="wrapchips">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((l,i)=>`<button class="chip ${plRest()===i?'on':''}" data-a="plRest" data-v="${i}">${l}</button>`).join('')}</div><h4>Exam date</h4>${segc('plSure',plSure()?'1':'0',[['0','A guess'],['1','Confirmed']])}<input type="date" id="plx" aria-label="Exam date" value="${iso}"><p class="help">Change it any time. The weeks spread themselves again, and what you finished stays finished.</p></details>`;
+ return h}
+function plTopic(id,o){const t=T(id),rv=o&&o.kind==='review',ok=rv?!!o.k['r'+id]:!!done[id];return `<div class="tk pl-k"><input type="checkbox" data-a="${rv?'plRv':'done'}" data-v="${id}" ${ok?'checked':''} aria-label="${esc(t.title)}"><span style="flex:1;min-width:0;${ok?'text-decoration:line-through;color:var(--muted)':''}">${esc(t.title)}<br><small class="muted">${esc(t.course)}</small></span><button class="btn sm alt" data-a="plRead" data-v="${id}">Open</button></div>`}
+function plvWeeks(){const p=getPlan(),n=nWeeks(),L=learnWeeks(),cw=plWk(),ck=S.get('plChk',{});let h=`<p class="help" style="margin-top:12px">Learn first, then review, then mock exams. Topics you miss move to the next weeks by themselves.</p>`;
+ for(let w=0;w<n;w++){const I=(p[w]||[]),d=I.filter(id=>done[id]).length,op=plOpen['w'+w]!==undefined?plOpen['w'+w]:w===cw,C=[...new Set(I.map(id=>T(id).course))].filter(c=>c!=='Q bank');
+  const nm=w<L?C.join(', ')||'Free week':w===n-1?'Mock exams':'Review: weak topics and mixed questions';
+  h+=`<button class="xfold" data-a="plFold" data-v="${w}" aria-expanded="${op}"><span class="pl-w"><b>Week ${w+1}${w===cw&&plNow()>=START?' · now':''}</b><small>${weekRange(w)}</small><small>${esc(nm)}</small></span><span>${I.length?`${d}/${I.length} `:''}${op?'–':'+'}</span></button>`;
+  if(op)h+=`<div class="card">${I.length?MO.seg('plw'+w,d,I.length)+I.map(id=>plTopic(id)).join(''):w<L?'<p class="muted">Nothing here. Everything moved or is done.</p>':w===n-1?'<ul><li>Sunday, Tuesday, Thursday: a full mock exam with a clock</li><li>The days between: fix your mistakes</li><li>The last 2 days: light review only</li></ul>':'<ul><li>Two weak topics a day</li><li>20 mixed questions a day</li><li>The clues you missed</li></ul>'}${ck[w]!=null?`<p class="note">Weekly check: ${ck[w]}%</p>`:''}</div>`}
+ return h}
+const PLH=[['Summary and slides',['Read the summary first. It takes 2 minutes and shows what matters.','Then look at the slides and find the same points.','Close the app and say three facts aloud.'],'go','study:topics'],
+ ['Flashcards',['Say the answer before you flip. Guessing wrong still helps you.','Be honest: Hard comes back tomorrow, Easy comes back later.','Do them every day, even on a busy day. This is the most important habit.'],'fcToday',''],
+ ['Mind maps',['Look at the whole map for one minute.','Turn on the test mode and fill the empty boxes from memory.'],'go','study:maps'],
+ ['Trigger words',['Read the clue, cover the answer, say the name.','Use “Asked before” in the last weeks.'],'tgHome',''],
+ ['Question analysis',['Go step by step until you find the clue words without help.','Then use Fast, to get used to the time.'],'xHome',''],
+ ['Q bank',['These are recalled questions from your file. Learn why the answer is right, not the letter.','One day a week is enough.'],'plDeck','qb-micro'],
+ ['Mock exam',['Use small tests while you learn. Keep the 100-question exams for the last week.','Choose “At the end” so it feels like the real exam.'],'go','practice:quiz'],
+ ['Mistakes',['This is where your score grows. Read each one, then say why the other choice was wrong.'],'go','practice:wrong'],
+ ['Pictures and atlas',['Name the picture before you flip. Look for one sign that gives it away.'],'go','practice:pics'],
+ ['Diagnose and calculations',['Diagnose: read the symptoms, then guess the test before you look.','Calculations: write the formula on paper, then check with the calculator.'],'go','library:dx'],
+ ['ADHD study',['Use it when you cannot start. Two minutes is enough to begin.','“I am stuck” shows what to do next.'],'adHome','']];
+function plvHow(){return `<div class="card tile t2"><h2 style="margin:0 0 6px">Four rules</h2><ol class="xol"><li>Test yourself. Reading again feels good but does not stay.</li><li>Repeat a little every day.</li><li>One subject, one step, then stop.</li><li>Missed a day? Open Today and continue. The plan has already moved.</li></ol></div>`+PLH.map((x,i)=>{const op=!!plOpen['h'+i];return `<button class="xfold" data-a="plFold" data-v="h${i}" aria-expanded="${op}"><b>${x[0]}</b><span>${op?'–':'+'}</span></button>${op?`<div class="card">${xLi(x[1])}<button class="btn sm" data-a="plOpenT" data-v="${i}">Open it</button></div>`:''}`}).join('')}
+function plStat(co){const Ts=D.topics.filter(t=>t.course===co),ids=new Set(Ts.map(t=>t.id)),seen=S.get('plSeen',{}),R=[],add=(n,d,t,a,v)=>{if(t)R.push({n,d:Math.min(d,t),t,a,v})};
+ add('Topics finished',Ts.filter(t=>done[t.id]).length,Ts.length,'studyGo',co);
+ const sl=D.slides.filter(s=>s.course===co);add('Slides opened',sl.filter(s=>seen['s:'+s.id]).length,sl.length,'go','study:slides');
+ add('Flashcards started',Object.keys(srs).filter(k=>k[0]==='f'&&ids.has(k.split(':')[1])).length,Ts.reduce((a,t)=>a+t.flashcards.length,0),'plDeck','co:'+co);
+ const tw=tgAll().filter(o=>o.co===co),r=tgR();add('Trigger words seen',tw.filter(o=>r[o.id]!==undefined).length,tw.length,'tgSub',co);
+ const tq=Ts.filter(t=>t.mcqs.length);add('Topics tested',tq.filter(t=>qstats[t.id]&&qstats[t.id].total).length,tq.length,'plQuiz','co:'+co+'|10');
+ const xs=S.get('xseen',{}),xq=D.xq.map((q,i)=>[q,i]).filter(([q])=>ids.has(q.t));add('Analysis questions seen',xq.filter(([q,i])=>xs['xq:'+i]!==undefined).length,xq.length,'xSuGo',(XS.find(s=>s.co.includes(co))||{}).id);
+ const pic=picDeck('slides','co:'+co);add('Pictures seen',pic.filter(a=>srs['a:'+a.id]).length,pic.length,'plPics',co);
+ add('Mind maps opened',Ts.filter(t=>seen['m:t:'+t.id]).length+(seen['m:co:'+co]?1:0),Ts.length+1,'openMap','co:'+co);
+ const ct=D.compare.filter(c=>c.course===co);add('Compare tables opened',ct.filter(c=>seen['c:'+slug(c.title)]).length,ct.length,'plTool','compare|'+co);
+ const fl=D.flowcharts.filter(c=>c.course===co);add('Flowcharts used',fl.filter(c=>seen['f:'+slug(c.title)]).length,fl.length,'plTool','flow|'+co);
+ return{R,p:Math.round(R.reduce((a,x)=>a+x.d/x.t,0)/Math.max(1,R.length)*100)}}
+function plvList(){const C=courses().filter(c=>c!=='Q bank');let h=`<p class="help" style="margin-top:12px">Everything in the app, by subject: what you used and what is left. Tap a line to open it.</p>`;
+ C.forEach((co,i)=>{const s=plStat(co),op=!!plOpen['c'+i];h+=`<button class="xfold" data-a="plFold" data-v="c${i}" aria-expanded="${op}"><b>${esc(co)}</b><span>${s.p}% ${op?'–':'+'}</span></button>`;
+  if(op)h+=`<div class="card xlist">${s.R.map(x=>xRow('plLn',esc(x.a+'§'+(x.v||'')),x.n,'','',`${x.d===x.t?'✓ ':''}${x.d}/${x.t}`)).join('')}</div>`});
+ const cs0=Object.keys(S.get('csStat',{})).length,qb=D.topics.filter(t=>plQb(t.id)),qf=qb.reduce((a,t)=>a+t.flashcards.length,0),qs=Object.keys(srs).filter(k=>k.startsWith('f:qb-')).length;
+ h+=`<h3 class="orgh">For all subjects</h3><div class="card xlist">${xRow('plLn','go§practice:cards','Q bank cards started','','',qs+'/'+qf)}${xRow('plLn','plCases§','Patient stories done','','',cs0+'/'+D.cases.length)}${xRow('plLn','go§practice:quiz','Mock exams and tests done','','',String(S.get('exlog',[]).length))}</div><p class="note">Slides, mind maps, tables and flowcharts are counted from today on.</p>`;return h}
+const plMark=k=>{const o=S.get('plD',null);if(o&&o.d===plN()&&!o.k[k]){o.k[k]=1;S.set('plD',o)}},plSee=k=>{const o=S.get('plSeen',{});if(!o[k]){o[k]=1;S.set('plSeen',o)}};
+const plLeave=()=>{plFrom=1};
+const plAct=(a,v)=>{plLeave();if(a==='fcToday'||a==='plDeck')fc=null;A[a](v)};
+Object.assign(A,{
+ plHome(){plFrom=0;plv=plv||'today';tab='home';S.set('tab','home');window.scrollTo(0,0);render()},
+ plTab(v){plv=v;window.scrollTo(0,0);render()},
+ plFold(v){const k=/^\d/.test(v)?'w'+v:v,c=plOpen[k]!==undefined?plOpen[k]:k==='w'+plWk()&&/^w/.test(k);plOpen[k]=!c;rerender()},
+ plSet(v,el,e){if(e)e.preventDefault();plOpen.set=!plOpen.set;rerender()},
+ plTick(v){const o=plToday();if(o.k[v])delete o.k[v];else o.k[v]=1;S.set('plD',o);rerender()},
+ plRv(v,el){const o=plToday(),R=S.get('plRev',{});if(el.checked){o.k['r'+v]=1;R[v]=(R[v]||0)+1}else{delete o.k['r'+v];R[v]=Math.max(0,(R[v]||1)-1)}S.set('plRev',R);S.set('plD',o);rerender()},
+ plRead(v){plLeave();openTopic=v;sub.study='topics';S.set('subS','topics');slideDoc=null;mapKey=null;tab='study';S.set('tab','study');window.scrollTo(0,0);render()},
+ plGo(v){const o=plToday(),s=plSteps(o).find(x=>x.id===v)||(v==='cards'?{a:'fcToday'}:null);if(!s)return;if(s.L){A.plRead(s.L.find(id=>o.kind==='review'?!o.k['r'+id]:!done[id])||s.L[0]);return}plAct(s.a,s.v);if(['fix','star'].includes(s.id))plMark(s.id)},
+ plX(){const x=plExtra(plToday());if(x)plAct(x.a,x.v)},
+ plLn(v){const [a,b]=v.split('§');plAct(a,b)},
+ plOpenT(v){const x=PLH[+v];plAct(x[2],x[3])},
+ plBusy(){const o=plToday();o.busy=o.busy?0:1;S.set('plD',o);window.scrollTo(0,0);render()},
+ plMin(v){S.set('plMin',+v);plOpen.set=1;rerender()},plRest(v){S.set('plRest',+v);plOpen.set=1;rerender()},
+ plSure(v){const g=endDate(),f=`${g.getFullYear()}-${String(g.getMonth()+1).padStart(2,'0')}-${String(g.getDate()).padStart(2,'0')}`;if(v==='1')S.set('exam',f);else{S.set('examG',f);S.set('exam','')}plOpen.set=1;rerender()},
+ plDeck(v){const d=shuffle(deckFor(v));if(!d.length)return;tab='practice';S.set('tab','practice');sub.practice='cards';S.set('subP','cards');fc={queue:d,total:d.length,flip:false,deck:v};window.scrollTo(0,0);render()},
+ plPics(v){const d=shuffle(picDeck('slides','co:'+v).map(a=>a.id)).slice(0,20);if(!d.length)return;tab='practice';S.set('tab','practice');sub.practice='pics';S.set('subP','pics');pc={queue:d,total:d.length,flip:false,src:'slides',deck:'co:'+v};window.scrollTo(0,0);render()},
+ plTool(v){const [t,c]=v.split('|');tool=t;flow=null;toolCo=[...D.compare,...D.mnemonics,...D.flowcharts].some(x=>x.course===c)?c:'All';A.go('library:tools')},
+ plCases(){sub.library='dx';S.set('subL','dx');dxOpen=null;tab='library';S.set('tab','library');A.csStart();window.scrollTo(0,0);render()},
+ xSuGo(v){xk=null;xpg=xty=null;xsu=v;xtab='subj';S.set('xtab','subj');A.go('practice:skills')},
+ plMock(){A.plQuiz('all|100|1')},
+ // questions: the topics of today first, then what you already finished in the same subject
+ plQuiz(v){const [w,n,ex]=v.split('|'),o=plToday(),Q=ids=>ids.flatMap(id=>T(id).mcqs.map((m,i)=>({q:m.q,why:m.why,t:id,ty:m.ty,opts:m.o,ci:m.a,k:`q:${id}:${i}`})));let a=[],b=[];const all=D.topics.map(t=>t.id);
+  if(w==='day'){a=o.t;const co=plCo(o);b=all.filter(id=>T(id).course===co&&done[id]&&!a.includes(id));if(!Q([...a,...b]).length)a=all.filter(id=>T(id).course===co)}
+  else if(w==='week'){const I=plWkIds();a=I.filter(id=>done[id]);b=I.filter(id=>!done[id])}else if(w.startsWith('co:'))a=all.filter(id=>T(id).course===w.slice(3));else a=all;
+  const L=[...shuffle(Q(a)),...shuffle(Q(b))].slice(0,+n);if(!L.length){toast('No questions there yet');return}
+  qz={list:shuffle(L).map(q=>{const c=q.opts[q.ci],x=shuffle(q.opts);return{...q,opts:x,ci:x.indexOf(c)}}),i:0,ans:null,score:0,by:{},miss:[],done:false,show:ex?'end':'now',pl:w==='co'?'':w,wk:plWk()};if(ex)qz.left=qz.all=L.length*60;
+  MO.forget('qz');tab='practice';S.set('tab','practice');sub.practice='quiz';S.set('subP','quiz');window.scrollTo(0,0);render()}
+});
+function plQend(){if(!qz)return;if(qz.pl&&!qz.pl.startsWith('co:'))plMark('test');if(qz.pl==='week'){const c=S.get('plChk',{});c[qz.wk]=Math.round(qz.score/qz.list.length*100);S.set('plChk',c)}}
 const LIVE={t:0,
  save(){clearTimeout(LIVE.t);LIVE.t=0;try{if(!qz&&!aq&&!fc&&!pc&&!cs&&!xk&&!tgk&&!tgs&&!adx&&!tm.running&&tm.left===tm.focus*60){localStorage.removeItem('cclive');return}
   const ks=L=>(L||[]).map(c=>c.k);localStorage.setItem('cclive',JSON.stringify({v:1,at:Date.now(),qz,aq,pc,cs,xk,tgk,tgs,tgo,adx:adx&&Object.assign({},adx,{on:0,u:null}),adtp,fc:fc&&{q:ks(fc.queue),h:ks(fc.hist),total:fc.total,deck:fc.deck,flip:fc.flip},tm:Object.assign({},tm,{iv:null})}))}catch(e){}},
